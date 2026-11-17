@@ -82,4 +82,50 @@ describe('RunVerifier — Coherence & HMAC Verification', () => {
     const res = validateRunSubmission({ ...badPassives, digest: 'bad' }, secret);
     expect(res.valid).toBe(false);
   });
+
+  it('validates runs with passive levels and upgrade levels, and rejects invalid upgrade entries', () => {
+    const payload = {
+      mode: 'sprint_300' as const,
+      roomCode: null,
+      playerName: 'Builder',
+      seed: 777,
+      timeMs: 350000,
+      peakDps: 1200,
+      prestiges: 1,
+      weaponUsed: 'shotgun' as const,
+      passives: [
+        { id: 'meteor' as const, level: 5 },
+        { id: 'echo' as const, level: 3 },
+      ],
+      upgrades: {
+        damage: 80,
+        fireRate: 60,
+        critChance: 25,
+        critDamage: 40,
+        coinDrop: 15,
+        coinPurity: 20,
+        shopDiscount: 10,
+        overclockPower: 5,
+      },
+      finalLevel: 300,
+      totalDamage: 22000000,
+    };
+
+    const digest = computeClientRunDigest(payload);
+    const token = createRunToken({ mode: 'sprint_300', seed: 777, issuedAt: Date.now() }, secret);
+    const validRes = validateRunSubmission({ ...payload, digest, runToken: token }, secret);
+    expect(validRes.valid).toBe(true);
+    expect(validRes.isOfficial).toBe(true);
+
+    const badUpgrades = {
+      ...payload,
+      upgrades: { ...payload.upgrades, damage: -5 },
+    };
+    const badRes = validateRunSubmission(
+      { ...badUpgrades, digest: computeClientRunDigest(badUpgrades) },
+      secret
+    );
+    expect(badRes.valid).toBe(false);
+    expect(badRes.reason).toMatch(/upgrade/i);
+  });
 });

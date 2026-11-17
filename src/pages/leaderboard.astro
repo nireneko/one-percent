@@ -2,23 +2,117 @@
 import { searchRooms } from '../db/rooms';
 import { getGlobalLeaderboard } from '../db/runs';
 import { formatCompactNumber, formatSpeedrunTime } from '../engine/formatters';
-import type { GameMode } from '../engine/types';
+import { getPassiveById } from '../engine/passives';
+import type { GameMode, LeaderboardPeriod, OwnedPassive, PassiveId } from '../engine/types';
+import { UPGRADE_IDS, UPGRADE_LABELS } from '../engine/upgrades';
 import { getWeaponById } from '../engine/weapons';
 import BaseLayout from '../layouts/BaseLayout.astro';
 
 const activeTab: GameMode =
   Astro.url.searchParams.get('mode') === 'full_1000' ? 'full_1000' : 'sprint_300';
+const rawPeriod = Astro.url.searchParams.get('period');
+const activePeriod: LeaderboardPeriod =
+  rawPeriod === 'weekly' || rawPeriod === 'monthly' ? rawPeriod : 'all';
 const roomQuery = Astro.url.searchParams.get('q') ?? '';
 
-const sprintRuns = await getGlobalLeaderboard('sprint_300', 50);
-const marathonRuns = await getGlobalLeaderboard('full_1000', 50);
+const [sprintRuns, marathonRuns, matchingRooms] = await Promise.all([
+  getGlobalLeaderboard('sprint_300', 100, undefined, activePeriod),
+  getGlobalLeaderboard('full_1000', 100, undefined, activePeriod),
+  searchRooms(roomQuery, 18),
+]);
+
 const activeRuns = activeTab === 'full_1000' ? marathonRuns : sprintRuns;
-const matchingRooms = await searchRooms(roomQuery, 18);
+
+function buildUrl(mode: GameMode, period: LeaderboardPeriod): string {
+  const params = new URLSearchParams();
+  params.set('mode', mode);
+  if (period !== 'all') params.set('period', period);
+  if (roomQuery) params.set('q', roomQuery);
+  return `/leaderboard?${params.toString()}`;
+}
+
+interface NormalizedRunBuild {
+  id: number;
+  playerName: string;
+  timeFormatted: string;
+  peakDpsFormatted: string;
+  prestiges: number;
+  weaponName: string;
+  hasUpgradeData: boolean;
+  upgrades: Array<{ label: string; level: number }>;
+  passives: Array<{ name: string; color: string; level: number | null }>;
+}
+
+function parseRunBuild(run: (typeof activeRuns)[number]): NormalizedRunBuild {
+  let rawUpgrades: Record<string, unknown> = {};
+  try {
+    const parsed = JSON.parse(run.upgrades_json || '{}');
+    if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+      rawUpgrades = parsed as Record<string, unknown>;
+    }
+  } catch {
+    rawUpgrades = {};
+  }
+  const hasUpgradeData = Object.keys(rawUpgrades).length > 0;
+  const upgrades = UPGRADE_IDS.map((id) => ({
+    label: UPGRADE_LABELS[id],
+    level: typeof rawUpgrades[id] === 'number' ? rawUpgrades[id] : 0,
+  }));
+
+  let passives: NormalizedRunBuild['passives'] = [];
+  try {
+    const parsed = JSON.parse(run.passives_json || '[]');
+    if (Array.isArray(parsed)) {
+      passives = parsed
+        .map((entry): NormalizedRunBuild['passives'][number] | null => {
+          const id = (typeof entry === 'string' ? entry : (entry as OwnedPassive)?.id) as PassiveId;
+          const level =
+            typeof entry === 'string'
+              ? null
+              : typeof (entry as OwnedPassive)?.level === 'number'
+                ? (entry as OwnedPassive).level
+                : null;
+          if (!id) return null;
+          const def = getPassiveById(id);
+          return {
+            name: def?.name ?? id,
+            color: def?.accentColor ?? '#38bdf8',
+            level,
+          };
+        })
+        .filter((x): x is NormalizedRunBuild['passives'][number] => x !== null);
+    }
+  } catch {
+    passives = [];
+  }
+
+  return {
+    id: run.id,
+    playerName: run.player_name,
+    timeFormatted: formatSpeedrunTime(run.time_ms),
+    peakDpsFormatted: formatCompactNumber(run.peak_dps),
+    prestiges: run.prestiges,
+    weaponName: getWeaponById(run.weapon_used as never).name,
+    hasUpgradeData,
+    upgrades,
+    passives,
+  };
+}
+
+const serializedBuilds = JSON.stringify(
+  Object.fromEntries(activeRuns.map((run) => [String(run.id), parseRunBuild(run)]))
+).replace(/</g, '\\u003c');
+
+const PERIOD_TABS: Array<{ id: LeaderboardPeriod; label: string }> = [
+  { id: 'all', label: 'Histórico' },
+  { id: 'weekly', label: 'Semanal' },
+  { id: 'monthly', label: 'Mensual' },
+];
 ---
 
 <BaseLayout
   title="Leaderboard Global y Salas — One Percent (1%)"
-  description="Clasificaciones oficiales de One Percent en Modo Sprint (300) y Maratón (1000), además del buscador de salas privadas."
+  description="Clasificaciones oficiales de One Percent en Modo Sprint (300) y Maratón (1000), con rankings semanal, mensual e histórico."
 >
   <div class="mx-auto max-w-6xl px-4 py-6 sm:px-6 lg:py-8">
     <header class="mb-6 flex flex-wrap items-center justify-between gap-4 border-b border-slate-800 pb-4">
@@ -41,10 +135,10 @@ const matchingRooms = await searchRooms(roomQuery, 18);
     <div class="grid gap-6 lg:grid-cols-[1.6fr_1fr]">
       <!-- Global Leaderboard Tabs -->
       <section class="rounded-2xl border border-slate-800 bg-slate-950/80 p-4 sm:p-5">
-        <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
+        <div class="mb-3 flex flex-wrap items-center justify-between gap-3">
           <div class="flex gap-2">
             <a
-              href={`/leaderboard?mode=sprint_300${roomQuery ? `&q=${encodeURIComponent(roomQuery)}` : ''}`}
+              href={buildUrl('sprint_300', activePeriod)}
               class:list={[
                 'rounded-lg px-3.5 py-2 text-xs font-extrabold transition',
                 activeTab === 'sprint_300'
@@ -55,7 +149,7 @@ const matchingRooms = await searchRooms(roomQuery, 18);
               Sprint 300 ({sprintRuns.length})
             </a>
             <a
-              href={`/leaderboard?mode=full_1000${roomQuery ? `&q=${encodeURIComponent(roomQuery)}` : ''}`}
+              href={buildUrl('full_1000', activePeriod)}
               class:list={[
                 'rounded-lg px-3.5 py-2 text-xs font-extrabold transition',
                 activeTab === 'full_1000'
@@ -66,12 +160,29 @@ const matchingRooms = await searchRooms(roomQuery, 18);
               Maratón 1000 ({marathonRuns.length})
             </a>
           </div>
-          <span class="font-mono text-xs text-slate-400">Solo partidas verificadas</span>
+          <span class="font-mono text-xs text-slate-400">Top 100 · Partidas verificadas</span>
+        </div>
+
+        <!-- Period Tabs (Histórico / Semanal / Mensual) -->
+        <div class="mb-4 flex flex-wrap items-center gap-2 border-b border-slate-800/80 pb-3">
+          {PERIOD_TABS.map((tab) => (
+            <a
+              href={buildUrl(activeTab, tab.id)}
+              class:list={[
+                'rounded-md px-3 py-1.5 font-mono text-xs font-bold transition',
+                activePeriod === tab.id
+                  ? 'border border-amber-400/50 bg-amber-400/15 text-amber-300'
+                  : 'border border-slate-800 bg-slate-900/70 text-slate-400 hover:text-slate-200',
+              ]}
+            >
+              {tab.label}
+            </a>
+          ))}
         </div>
 
         {activeRuns.length === 0 ? (
           <div class="rounded-xl border border-dashed border-slate-800 p-8 text-center text-sm text-slate-400">
-            Aún no hay tiempos oficiales registrados en esta modalidad. ¡Completa una partida para inaugurar el ranking!
+            Aún no hay tiempos oficiales registrados en este periodo. ¡Completa una partida para inaugurar el ranking!
           </div>
         ) : (
           <div class="overflow-x-auto">
@@ -83,7 +194,8 @@ const matchingRooms = await searchRooms(roomQuery, 18);
                   <th class="py-2 pr-3">Tiempo</th>
                   <th class="py-2 pr-3">Pico DPS</th>
                   <th class="py-2 pr-3">Arma</th>
-                  <th class="py-2">Sala</th>
+                  <th class="py-2 pr-3">Sala</th>
+                  <th class="py-2 text-right">Build</th>
                 </tr>
               </thead>
               <tbody class="divide-y divide-slate-900">
@@ -100,7 +212,7 @@ const matchingRooms = await searchRooms(roomQuery, 18);
                     <td class="py-2.5 pr-3 text-slate-300">
                       {getWeaponById(run.weapon_used as never).name}
                     </td>
-                    <td class="py-2.5 font-mono">
+                    <td class="py-2.5 pr-3 font-mono">
                       {run.room_code ? (
                         <a href={`/r/${run.room_code}`} class="text-cyan-400 hover:underline">
                           {run.room_code}
@@ -108,6 +220,15 @@ const matchingRooms = await searchRooms(roomQuery, 18);
                       ) : (
                         <span class="text-slate-500">Global</span>
                       )}
+                    </td>
+                    <td class="py-2.5 text-right">
+                      <button
+                        type="button"
+                        data-open-run-modal={String(run.id)}
+                        class="cursor-pointer rounded-md border border-slate-700 bg-slate-900 px-2.5 py-1 font-mono text-[11px] font-semibold text-slate-200 transition hover:border-cyan-400/60 hover:text-cyan-300"
+                      >
+                        Ver niveles
+                      </button>
                     </td>
                   </tr>
                 ))}
@@ -124,6 +245,7 @@ const matchingRooms = await searchRooms(roomQuery, 18);
 
         <form method="get" action="/leaderboard" class="mt-3 flex gap-2">
           <input type="hidden" name="mode" value={activeTab} />
+          {activePeriod !== 'all' && <input type="hidden" name="period" value={activePeriod} />}
           <input
             type="search"
             name="q"
@@ -163,4 +285,187 @@ const matchingRooms = await searchRooms(roomQuery, 18);
       </aside>
     </div>
   </div>
+
+  <!-- Run Build & Levels Modal -->
+  <div
+    id="run-build-modal"
+    class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/80 p-4 backdrop-blur-sm"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="run-modal-title"
+  >
+    <div class="w-full max-w-lg rounded-2xl border border-slate-700 bg-slate-950 p-5 shadow-2xl">
+      <div class="flex items-start justify-between gap-4 border-b border-slate-800 pb-3">
+        <div>
+          <h3 id="run-modal-title" class="text-lg font-black text-white"></h3>
+          <p id="run-modal-subtitle" class="mt-0.5 font-mono text-xs text-slate-400"></p>
+        </div>
+        <button
+          type="button"
+          data-close-run-modal
+          aria-label="Cerrar modal"
+          class="cursor-pointer rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1 font-mono text-xs font-bold text-slate-300 hover:border-slate-500 hover:text-white"
+        >
+          ✕
+        </button>
+      </div>
+
+      <div class="mt-4 space-y-4">
+        <div>
+          <h4 class="mb-2 font-mono text-[11px] font-bold tracking-wider text-cyan-400 uppercase">
+            Compras de Tienda
+          </h4>
+          <p id="run-modal-no-upgrades" class="hidden text-xs text-slate-500">
+            Esta partida se registró antes de guardar los niveles de compras.
+          </p>
+          <div id="run-modal-upgrades" class="grid grid-cols-2 gap-2"></div>
+        </div>
+
+        <div>
+          <h4 class="mb-2 font-mono text-[11px] font-bold tracking-wider text-fuchsia-400 uppercase">
+            Pasivas Equipadas
+          </h4>
+          <div id="run-modal-passives" class="grid grid-cols-1 gap-2 sm:grid-cols-2"></div>
+        </div>
+      </div>
+
+      <div class="mt-5 flex justify-end border-t border-slate-800 pt-3">
+        <button
+          type="button"
+          data-close-run-modal
+          class="cursor-pointer rounded-lg bg-slate-800 px-4 py-2 text-xs font-bold text-white hover:bg-slate-700"
+        >
+          Cerrar
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script id="leaderboard-runs-data" type="application/json" set:html={serializedBuilds} />
+  <script>
+    const dataEl = document.getElementById('leaderboard-runs-data');
+    const modal = document.getElementById('run-build-modal');
+    const titleEl = document.getElementById('run-modal-title');
+    const subtitleEl = document.getElementById('run-modal-subtitle');
+    const upgradesEl = document.getElementById('run-modal-upgrades');
+    const noUpgradesEl = document.getElementById('run-modal-no-upgrades');
+    const passivesEl = document.getElementById('run-modal-passives');
+
+    type RunBuild = {
+      id: number;
+      playerName: string;
+      timeFormatted: string;
+      peakDpsFormatted: string;
+      prestiges: number;
+      weaponName: string;
+      hasUpgradeData: boolean;
+      upgrades: Array<{ label: string; level: number }>;
+      passives: Array<{ name: string; color: string; level: number | null }>;
+    };
+
+    let runsById: Record<string, RunBuild> = {};
+    if (dataEl?.textContent) {
+      try {
+        runsById = JSON.parse(dataEl.textContent) as Record<string, RunBuild>;
+      } catch {
+        runsById = {};
+      }
+    }
+
+    function closeModal() {
+      modal?.classList.add('hidden');
+      modal?.classList.remove('flex');
+    }
+
+    function openModal(runId: string) {
+      const build = runsById[runId];
+      if (!build || !modal || !titleEl || !subtitleEl || !upgradesEl || !passivesEl || !noUpgradesEl) {
+        return;
+      }
+
+      titleEl.textContent = build.playerName;
+      subtitleEl.textContent = `${build.timeFormatted} · ${build.weaponName} · Pico DPS ${build.peakDpsFormatted} · ${build.prestiges} Prestigios`;
+
+      upgradesEl.replaceChildren();
+      if (!build.hasUpgradeData) {
+        noUpgradesEl.classList.remove('hidden');
+        upgradesEl.classList.add('hidden');
+      } else {
+        noUpgradesEl.classList.add('hidden');
+        upgradesEl.classList.remove('hidden');
+        for (const up of build.upgrades) {
+          const card = document.createElement('div');
+          card.className = 'flex items-center justify-between rounded-lg border border-slate-800 bg-slate-900/70 px-3 py-2 text-xs';
+
+          const labelSpan = document.createElement('span');
+          labelSpan.className = 'text-slate-300';
+          labelSpan.textContent = up.label;
+
+          const levelSpan = document.createElement('span');
+          levelSpan.className = 'font-mono font-bold text-cyan-300';
+          levelSpan.textContent = `Nv. ${up.level}`;
+
+          card.append(labelSpan, levelSpan);
+          upgradesEl.appendChild(card);
+        }
+      }
+
+      passivesEl.replaceChildren();
+      if (build.passives.length === 0) {
+        const empty = document.createElement('p');
+        empty.className = 'col-span-full text-xs text-slate-500';
+        empty.textContent = 'Sin pasivas registradas.';
+        passivesEl.appendChild(empty);
+      } else {
+        for (const p of build.passives) {
+          const card = document.createElement('div');
+          card.className = 'flex items-center justify-between rounded-lg border border-slate-800 bg-slate-900/70 px-3 py-2 text-xs';
+
+          const left = document.createElement('div');
+          left.className = 'flex min-w-0 items-center gap-2';
+
+          const dot = document.createElement('span');
+          dot.className = 'h-2 w-2 shrink-0 rounded-full';
+          dot.style.backgroundColor = p.color;
+
+          const nameSpan = document.createElement('span');
+          nameSpan.className = 'truncate text-slate-200';
+          nameSpan.textContent = p.name;
+
+          left.append(dot, nameSpan);
+
+          const levelSpan = document.createElement('span');
+          levelSpan.className = 'ml-2 shrink-0 font-mono font-bold text-fuchsia-300';
+          levelSpan.textContent = p.level !== null ? `Nv. ${p.level}` : 'Activa';
+
+          card.append(left, levelSpan);
+          passivesEl.appendChild(card);
+        }
+      }
+
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    document.querySelectorAll<HTMLButtonElement>('[data-open-run-modal]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const id = btn.dataset.openRunModal;
+        if (id) openModal(id);
+      });
+    });
+
+    document.querySelectorAll<HTMLElement>('[data-close-run-modal]').forEach((btn) => {
+      btn.addEventListener('click', closeModal);
+    });
+
+    modal?.addEventListener('click', (e) => {
+      if (e.target === modal) closeModal();
+    });
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && modal && !modal.classList.contains('hidden')) {
+        closeModal();
+      }
+    });
+  </script>
 </BaseLayout>

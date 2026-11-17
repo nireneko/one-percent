@@ -678,7 +678,6 @@ const roomRecordText = roomBestRun
       localStorage.setItem('one_percent_nick', nick);
 
       const snap = loop.getSnapshot();
-      const passives = snap.ownedPassives.map((p) => p.id);
       const basePayload = {
         mode: snap.mode,
         roomCode,
@@ -688,7 +687,8 @@ const roomRecordText = roomBestRun
         peakDps: Number(snap.peakDps.toFixed(2)),
         prestiges: snap.prestiges,
         weaponUsed: snap.equippedWeapon,
-        passives,
+        passives: snap.ownedPassives,
+        upgrades: snap.upgrades,
         finalLevel: snap.level,
         totalDamage: Math.round(snap.totalDamage),
       };

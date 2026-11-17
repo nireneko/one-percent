@@ -19,6 +19,7 @@ CREATE TABLE IF NOT EXISTS runs (
     prestiges INTEGER NOT NULL,
     weapon_used TEXT NOT NULL,
     passives_json TEXT NOT NULL,
+    upgrades_json TEXT NOT NULL DEFAULT '{}',
     is_official INTEGER DEFAULT 1,
     run_signature TEXT NOT NULL,
     created_at INTEGER DEFAULT (unixepoch()),
@@ -28,6 +29,9 @@ CREATE TABLE IF NOT EXISTS runs (
 -- Índices compuestos para consultas en < 1ms
 CREATE INDEX IF NOT EXISTS idx_leaderboard_global
 ON runs(game_mode, is_official, time_ms ASC);
+
+CREATE INDEX IF NOT EXISTS idx_leaderboard_global_period
+ON runs(game_mode, is_official, created_at DESC, time_ms ASC);
 
 CREATE INDEX IF NOT EXISTS idx_leaderboard_room
 ON runs(room_code, game_mode, is_official, time_ms ASC);

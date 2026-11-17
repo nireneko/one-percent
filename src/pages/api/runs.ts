@@ -1,6 +1,6 @@
 import type { APIRoute } from 'astro';
 import { getGlobalLeaderboard, submitVerifiedRun } from '../../db/runs';
-import type { GameMode, RunSubmissionInput } from '../../engine/types';
+import type { GameMode, LeaderboardPeriod, RunSubmissionInput } from '../../engine/types';
 
 function json(data: unknown, status = 200): Response {
   return new Response(JSON.stringify(data), {
@@ -9,10 +9,16 @@ function json(data: unknown, status = 200): Response {
   });
 }
 
+function parsePeriod(raw: string | null): LeaderboardPeriod {
+  if (raw === 'weekly' || raw === 'monthly') return raw;
+  return 'all';
+}
+
 export const GET: APIRoute = async ({ url }) => {
   const modeParam = url.searchParams.get('mode') === 'full_1000' ? 'full_1000' : 'sprint_300';
-  const runs = await getGlobalLeaderboard(modeParam as GameMode, 50);
-  return json({ mode: modeParam, runs });
+  const periodParam = parsePeriod(url.searchParams.get('period'));
+  const runs = await getGlobalLeaderboard(modeParam as GameMode, 100, undefined, periodParam);
+  return json({ mode: modeParam, period: periodParam, runs });
 };
 
 export const POST: APIRoute = async ({ request }) => {

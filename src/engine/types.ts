@@ -122,6 +122,8 @@ export interface GameSnapshot {
   visualEvents: EngineVisualEvent[];
 }
 
+export type LeaderboardPeriod = 'all' | 'weekly' | 'monthly';
+
 export interface RunSubmissionInput {
   mode: GameMode;
   roomCode: string | null;
@@ -131,7 +133,8 @@ export interface RunSubmissionInput {
   peakDps: number;
   prestiges: number;
   weaponUsed: WeaponId;
-  passives: readonly PassiveId[];
+  passives: readonly (PassiveId | OwnedPassive)[];
+  upgrades?: Partial<Record<UpgradeId, number>>;
   finalLevel: number;
   totalDamage: number;
   digest: string;

@@ -20,6 +20,7 @@ export interface RunRow {
   prestiges: number;
   weapon_used: string;
   passives_json: string;
+  upgrades_json: string;
   is_official: number;
   run_signature: string;
   created_at: number;
@@ -147,7 +148,7 @@ export async function getRoomLeaderboard(
   const db = await getDb(dbOverride);
   const { results } = await db
     .prepare(
-      `SELECT id, room_code, game_mode, player_name, time_ms, peak_dps, prestiges, weapon_used, passives_json, is_official, run_signature, created_at
+      `SELECT id, room_code, game_mode, player_name, time_ms, peak_dps, prestiges, weapon_used, passives_json, upgrades_json, is_official, run_signature, created_at
        FROM runs
        WHERE room_code = ? AND is_official = 1
        ORDER BY time_ms ASC

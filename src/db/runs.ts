@@ -1,5 +1,5 @@
 import { validateRunSubmission } from '../engine/RunVerifier';
-import type { GameMode, RunSubmissionInput } from '../engine/types';
+import type { GameMode, LeaderboardPeriod, RunSubmissionInput } from '../engine/types';
 import { getDb, getServerSecret, type D1DatabaseLike } from './client';
 import { getRoomByCode, type RunRow } from './rooms';
 
@@ -39,8 +39,8 @@ export async function submitVerifiedRun(
     .prepare(
       `INSERT INTO runs (
         room_code, game_mode, player_name, time_ms, peak_dps,
-        prestiges, weapon_used, passives_json, is_official, run_signature
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+        prestiges, weapon_used, passives_json, upgrades_json, is_official, run_signature
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
     )
     .bind(
       roomCode,
@@ -51,6 +51,7 @@ export async function submitVerifiedRun(
       input.prestiges,
       input.weaponUsed,
       JSON.stringify(input.passives),
+      JSON.stringify(input.upgrades ?? {}),
       isOfficialInt,
       verification.serverSignature
     )
@@ -64,15 +65,37 @@ export async function submitVerifiedRun(
   };
 }
 
+const PERIOD_SECONDS: Record<Exclude<LeaderboardPeriod, 'all'>, number> = {
+  weekly: 7 * 86_400,
+  monthly: 30 * 86_400,
+};
+
 export async function getGlobalLeaderboard(
   gameMode: GameMode,
-  limit = 50,
-  dbOverride?: D1DatabaseLike
+  limit = 100,
+  dbOverride?: D1DatabaseLike,
+  period: LeaderboardPeriod = 'all',
+  nowSeconds = Math.floor(Date.now() / 1000)
 ): Promise<RunRow[]> {
   const db = await getDb(dbOverride);
+  if (period === 'weekly' || period === 'monthly') {
+    const minCreatedAt = nowSeconds - PERIOD_SECONDS[period];
+    const { results } = await db
+      .prepare(
+        `SELECT id, room_code, game_mode, player_name, time_ms, peak_dps, prestiges, weapon_used, passives_json, upgrades_json, is_official, run_signature, created_at
+         FROM runs
+         WHERE game_mode = ? AND is_official = 1 AND created_at >= ?
+         ORDER BY time_ms ASC
+         LIMIT ?`
+      )
+      .bind(gameMode, minCreatedAt, limit)
+      .all<RunRow>();
+    return results;
+  }
+
   const { results } = await db
     .prepare(
-      `SELECT id, room_code, game_mode, player_name, time_ms, peak_dps, prestiges, weapon_used, passives_json, is_official, run_signature, created_at
+      `SELECT id, room_code, game_mode, player_name, time_ms, peak_dps, prestiges, weapon_used, passives_json, upgrades_json, is_official, run_signature, created_at
        FROM runs
        WHERE game_mode = ? AND is_official = 1
        ORDER BY time_ms ASC

@@ -9,6 +9,7 @@ import {
 import { createRoom, getRoomByCode, getRoomLeaderboard, searchRooms } from '../../src/db/rooms';
 import { getGlobalLeaderboard, submitVerifiedRun } from '../../src/db/runs';
 import schemaSql from '../../src/db/schema.sql?raw';
+import { getCumulativeHp } from '../../src/engine/FormulaEngine';
 import { computeClientRunDigest, createRunToken } from '../../src/engine/RunVerifier';
 
 function createBetterSqliteD1Adapter(sqlite: Database.Database): D1DatabaseLike {
@@ -157,5 +158,82 @@ describe('D1 Adapter & Rooms/Runs Persistence', () => {
     );
     expect(tampered.ok).toBe(false);
     expect(tampered.status).toBe(400);
+  });
+
+  it('persists upgrade and passive levels and filters global leaderboards by weekly, monthly, and all-time periods', async () => {
+    const nowSec = Math.floor(Date.now() / 1000);
+
+    const submitWithAge = async (name: string, timeMs: number, ageDays: number) => {
+      const payload = {
+        mode: 'full_1000' as const,
+        roomCode: null,
+        playerName: name,
+        seed: 1000 + ageDays,
+        timeMs,
+        peakDps: 5000,
+        prestiges: 4,
+        weaponUsed: 'railgun' as const,
+        passives: [
+          { id: 'meteor' as const, level: 7 },
+          { id: 'laser' as const, level: 4 },
+        ],
+        upgrades: {
+          damage: 120,
+          fireRate: 90,
+          critChance: 50,
+          critDamage: 75,
+          coinDrop: 30,
+          coinPurity: 40,
+          shopDiscount: 25,
+          overclockPower: 12,
+        },
+        finalLevel: 1000,
+        totalDamage: Math.ceil(getCumulativeHp('full_1000')),
+      };
+      const runToken = createRunToken({ mode: payload.mode, seed: payload.seed, issuedAt: Date.now() }, secret);
+      const digest = computeClientRunDigest(payload);
+      const res = await submitVerifiedRun({ ...payload, digest, runToken }, secret);
+      expect(res.ok).toBe(true);
+      sqlite
+        .prepare('UPDATE runs SET created_at = ? WHERE id = ?')
+        .run(nowSec - ageDays * 86_400, Number(res.runId));
+    };
+
+    await submitWithAge('AncientCheater', 35000, 45); // > 30 days ago (only in 'all')
+    await submitWithAge('MonthlyLeader', 40000, 15); // 15 days ago (in 'monthly' and 'all')
+    await submitWithAge('WeeklyLeader', 45000, 2); // 2 days ago (in 'weekly', 'monthly', 'all')
+
+    const allBoard = await getGlobalLeaderboard('full_1000', 100, undefined, 'all', nowSec);
+    expect(allBoard.map((r) => r.player_name)).toEqual([
+      'AncientCheater',
+      'MonthlyLeader',
+      'WeeklyLeader',
+    ]);
+
+    const monthlyBoard = await getGlobalLeaderboard('full_1000', 100, undefined, 'monthly', nowSec);
+    expect(monthlyBoard.map((r) => r.player_name)).toEqual(['MonthlyLeader', 'WeeklyLeader']);
+
+    const weeklyBoard = await getGlobalLeaderboard('full_1000', 100, undefined, 'weekly', nowSec);
+    expect(weeklyBoard.map((r) => r.player_name)).toEqual(['WeeklyLeader']);
+    expect(JSON.parse(weeklyBoard[0].upgrades_json)).toMatchObject({ damage: 120, overclockPower: 12 });
+    expect(JSON.parse(weeklyBoard[0].passives_json)).toEqual([
+      { id: 'meteor', level: 7 },
+      { id: 'laser', level: 4 },
+    ]);
+  });
+
+  it('defaults global leaderboard limit to 100 without pagination', async () => {
+    const db = await getDb();
+    const stmt = sqlite.prepare(
+      `INSERT INTO runs (room_code, game_mode, player_name, time_ms, peak_dps, prestiges, weapon_used, passives_json, upgrades_json, is_official, run_signature)
+       VALUES (NULL, 'sprint_300', ?, ?, 100, 0, 'pistol', '[]', '{}', 1, 'sig')`
+    );
+    for (let i = 0; i < 105; i++) {
+      stmt.run(`Runner${i}`, 100000 + i);
+    }
+    expect(db).toBeDefined();
+
+    const board = await getGlobalLeaderboard('sprint_300');
+    expect(board).toHaveLength(100);
   });
 });

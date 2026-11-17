@@ -1,6 +1,7 @@
 import { getCumulativeHp, getModeTargetLevel } from './FormulaEngine';
 import { isValidPassiveId } from './passives';
-import type { GameMode, PassiveId, RunSubmissionInput, WeaponId } from './types';
+import type { GameMode, OwnedPassive, PassiveId, RunSubmissionInput, UpgradeId, WeaponId } from './types';
+import { UPGRADE_IDS, isValidUpgradeId } from './upgrades';
 import { isWeaponUnlocked } from './weapons';
 
 // Pure TypeScript SHA-256 + HMAC-SHA256 so this module runs identically in Browser, Node, and Vitest.
@@ -135,10 +136,21 @@ function constantTimeEqual(a: string, b: string): boolean {
   return diff === 0;
 }
 
+function serializePassivesForDigest(passives: readonly (PassiveId | OwnedPassive)[]): string {
+  return passives
+    .map((p) => (typeof p === 'string' ? p : `${p.id}:${Math.round(p.level)}`))
+    .join(',');
+}
+
+function serializeUpgradesForDigest(upgrades?: Partial<Record<UpgradeId, number>>): string | null {
+  if (!upgrades) return null;
+  return UPGRADE_IDS.map((id) => `${id}:${Math.round(upgrades[id] ?? 0)}`).join(',');
+}
+
 export function computeClientRunDigest(
   payload: Omit<RunSubmissionInput, 'digest' | 'runToken'>
 ): string {
-  const canonical = [
+  const parts: Array<string | number> = [
     payload.mode,
     payload.roomCode ?? '',
     payload.playerName.trim(),
@@ -147,10 +159,15 @@ export function computeClientRunDigest(
     payload.peakDps.toFixed(2),
     payload.prestiges,
     payload.weaponUsed,
-    payload.passives.join(','),
+    serializePassivesForDigest(payload.passives),
     payload.finalLevel,
     Math.round(payload.totalDamage),
-  ].join('|');
+  ];
+  const upgradesPart = serializeUpgradesForDigest(payload.upgrades);
+  if (upgradesPart !== null) {
+    parts.push(upgradesPart);
+  }
+  const canonical = parts.join('|');
   return toHex(sha256Bytes(new TextEncoder().encode(canonical)));
 }
 
@@ -236,10 +253,30 @@ export function validateRunSubmission(
   }
   const uniquePassives = new Set<PassiveId>();
   for (const p of input.passives) {
-    if (!isValidPassiveId(p) || uniquePassives.has(p)) {
+    const id = typeof p === 'string' ? p : p?.id;
+    const level = typeof p === 'string' ? 1 : p?.level;
+    if (
+      typeof id !== 'string' ||
+      !isValidPassiveId(id) ||
+      uniquePassives.has(id) ||
+      !Number.isInteger(level) ||
+      level < 0 ||
+      level > 1_000_000
+    ) {
       return { valid: false, isOfficial: false, reason: 'Invalid or duplicate passive power' };
     }
-    uniquePassives.add(p);
+    uniquePassives.add(id);
+  }
+
+  if (input.upgrades !== undefined) {
+    if (typeof input.upgrades !== 'object' || input.upgrades === null || Array.isArray(input.upgrades)) {
+      return { valid: false, isOfficial: false, reason: 'Invalid upgrades payload' };
+    }
+    for (const [key, val] of Object.entries(input.upgrades)) {
+      if (!isValidUpgradeId(key) || !Number.isInteger(val) || (val as number) < 0 || (val as number) > 1_000_000) {
+        return { valid: false, isOfficial: false, reason: 'Invalid upgrade entry' };
+      }
+    }
   }
 
   const expectedDigest = computeClientRunDigest({
@@ -252,6 +289,7 @@ export function validateRunSubmission(
     prestiges: input.prestiges,
     weaponUsed: input.weaponUsed,
     passives: input.passives,
+    upgrades: input.upgrades,
     finalLevel: input.finalLevel,
     totalDamage: input.totalDamage,
   });
