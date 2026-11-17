@@ -57,4 +57,16 @@ describe('WCAG 2.2 AA & Focus Cockpit structural guarantees', () => {
     expect(island).toContain('formatUpgradeStatPreview');
     expect(island).toContain('isDraftInputGuardActive');
   });
+
+  it('places a 2-column passive grid on desktop to prevent vertical scroll and anchors Timer + DPS on the right panel without layout jitter', () => {
+    const island = read('src/components/GameIsland.astro');
+    expect(island).toContain('data-passives-upgrade-list');
+    expect(island).toMatch(/class="[^"]*lg:grid-cols-2[^"]*"[^>]*data-passives-upgrade-list/);
+    const rightPanelIndex = island.indexOf('ZONE 2:');
+    const timerIndex = island.indexOf('data-ui-timer');
+    const dpsIndex = island.indexOf('data-ui-dps');
+    expect(rightPanelIndex).toBeGreaterThan(0);
+    expect(timerIndex).toBeGreaterThan(rightPanelIndex);
+    expect(dpsIndex).toBeGreaterThan(rightPanelIndex);
+  });
 });

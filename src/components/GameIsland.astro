@@ -142,13 +142,13 @@ const roomRecordText = roomBestRun
   </section>
 
   <!-- Option A1 Two-Zone Focus Cockpit: Zone 1 (Combat Arena) + Zone 2 (Right Command Panel) -->
-  <div class="flex min-h-0 flex-1 flex-col lg:grid lg:grid-cols-[1.35fr_1fr] lg:gap-3 lg:p-3">
+  <div class="flex min-h-0 flex-1 flex-col lg:grid lg:grid-cols-[1.28fr_1fr] lg:gap-2.5 lg:p-2.5">
     <!-- ZONE 1: Combat Arena (HUD + Interactive Cube + Bottom Arsenal Hotbar) -->
     <section
       aria-label="Arena de combate"
       class="relative flex h-[43%] min-h-[215px] shrink-0 flex-col justify-between overflow-hidden border-b border-slate-800/90 bg-[#07090e] lg:h-full lg:rounded-xl lg:border"
     >
-      <!-- Integrated Arena Telemetry Header (Directly above the Cube) -->
+      <!-- Integrated Arena Header (Level + Cube Title + HP directly above the Cube) -->
       <div class="relative z-10 flex flex-col gap-1.5 border-b border-slate-800/70 bg-slate-950/85 px-3 py-2 backdrop-blur-xs">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div class="flex items-center gap-2">
@@ -163,27 +163,9 @@ const roomRecordText = roomBestRun
             </span>
           </div>
 
-          <!-- High-Visibility Timer + DPS + Peak DPS right inside the focus zone -->
-          <div class="flex flex-wrap items-center gap-2 sm:gap-3">
-            <div class="flex items-center gap-1 rounded-md border border-slate-800 bg-slate-900/90 px-2 py-0.5 font-mono">
-              <span class="text-[11px] text-slate-300" aria-hidden="true">⏱</span>
-              <span class="text-xs font-black text-white sm:text-sm tabular-nums" data-ui-timer>
-                00:00.00
-              </span>
-            </div>
-
-            <div class="flex items-center gap-1.5 rounded-md border border-cyan-500/30 bg-cyan-950/40 px-2 py-0.5 font-mono text-xs tabular-nums">
-              <span class="font-extrabold text-cyan-300" data-ui-dps>0 DPS</span>
-              <span class="text-slate-300">·</span>
-              <span class="text-[11px] text-amber-300">
-                Pico <strong data-ui-peak-dps>0</strong>
-              </span>
-            </div>
-
-            <span class="font-mono text-xs font-bold text-slate-200 tabular-nums" data-ui-cube-hp>
-              20 / 20 HP
-            </span>
-          </div>
+          <span class="font-mono text-xs font-bold text-slate-200 tabular-nums" data-ui-cube-hp>
+            20 / 20 HP
+          </span>
         </div>
 
         <!-- Accessible Progressbar for Cube HP -->
@@ -284,21 +266,40 @@ const roomRecordText = roomBestRun
       </div>
     </section>
 
-    <!-- ZONE 2: Unified Right Command Panel (Wallet + Single Prestige + Bulk + Upgrades + Passives A1) -->
+    <!-- ZONE 2: Unified Right Command Panel (Wallet + Timer + DPS + Single Prestige + Bulk + Upgrades + Passives A1) -->
     <section
-      aria-label="Panel de mando: monedas, prestigio, mejoras y poderes pasivos"
+      aria-label="Panel de mando: monedas, tiempo, DPS, prestigio, mejoras y poderes pasivos"
       class="flex min-h-0 flex-1 flex-col bg-slate-950/95 lg:rounded-xl lg:border lg:border-slate-800/90"
     >
-      <!-- Unified Wallet (Coins) + Single Prestige CTA Header -->
-      <div class="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-slate-800/90 bg-slate-900/70 px-3 py-2">
-        <div class="flex items-center gap-3">
-          <div class="flex items-center gap-1.5 rounded-lg border border-amber-400/50 bg-amber-500/15 px-3 py-1 font-mono tabular-nums">
+      <!-- Unified Wallet (Coins) + Fixed-Slot Timer/DPS + Single Prestige CTA Header -->
+      <div class="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-slate-800/90 bg-slate-900/70 px-3 py-1.5">
+        <div class="flex flex-wrap items-center gap-2">
+          <div class="flex items-center gap-1.5 rounded-lg border border-amber-400/50 bg-amber-500/15 px-2.5 py-1 font-mono tabular-nums">
             <span class="text-sm text-amber-300" aria-hidden="true">◈</span>
-            <span class="text-base font-black text-amber-200 lg:text-lg" data-ui-coins>0</span>
-            <span class="text-[11px] font-semibold text-amber-100 uppercase">Monedas</span>
+            <span class="text-sm font-black text-amber-200 lg:text-base" data-ui-coins>0</span>
+            <span class="text-[10px] font-semibold text-amber-100 uppercase">Monedas</span>
           </div>
 
-          <div class="hidden font-mono text-[11px] text-slate-300 sm:block">
+          <!-- Fixed-Width Timer Box (Anchored on the left of DPS so DPS growth never shifts the timer) -->
+          <div class="flex min-w-[98px] items-center justify-center gap-1 rounded-lg border border-slate-700 bg-slate-950/90 px-2.5 py-1 font-mono tabular-nums">
+            <span class="text-[11px] text-slate-300" aria-hidden="true">⏱</span>
+            <span class="text-xs font-black text-white sm:text-sm tabular-nums" data-ui-timer>
+              00:00.00
+            </span>
+          </div>
+
+          <!-- DPS + Peak DPS Box (Placed to the right of the Timer so changing digits never push the Timer) -->
+          <div class="flex items-center gap-1.5 rounded-lg border border-cyan-500/35 bg-cyan-950/40 px-2.5 py-1 font-mono text-xs tabular-nums">
+            <span class="font-extrabold text-cyan-300" data-ui-dps>0 DPS</span>
+            <span class="text-slate-300">·</span>
+            <span class="text-[11px] text-amber-300">
+              Pico <strong data-ui-peak-dps>0</strong>
+            </span>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2.5">
+          <div class="hidden font-mono text-[10px] leading-tight text-slate-300 xl:block">
             <div>
               Prestigios: <strong class="text-fuchsia-300 tabular-nums" data-ui-prestiges>0</strong>
             </div>
@@ -306,36 +307,39 @@ const roomRecordText = roomBestRun
               Overclock: <strong class="text-emerald-300 tabular-nums" data-ui-overclock-mult>1.00x</strong>
             </div>
           </div>
-        </div>
 
-        <!-- Single Prestige Button across the entire interface -->
-        <button
-          type="button"
-          data-prestige-btn
-          disabled
-          class="inline-flex min-h-9 cursor-pointer items-center gap-2 rounded-lg border border-fuchsia-400/80 bg-fuchsia-950/80 px-3 py-1.5 font-mono text-xs font-extrabold text-fuchsia-100 shadow-sm transition hover:bg-fuchsia-900/80 disabled:cursor-not-allowed disabled:border-slate-700 disabled:bg-slate-900 disabled:text-slate-300"
-        >
-          <span>⚡ Prestigio</span>
-          <span
-            data-ui-prestige-gain
-            class="rounded bg-fuchsia-500/30 px-1.5 py-0.5 text-[11px] font-bold text-fuchsia-100"
+          <!-- Single Prestige Button across the entire interface -->
+          <button
+            type="button"
+            data-prestige-btn
+            disabled
+            class="inline-flex min-h-8 cursor-pointer items-center gap-1.5 rounded-lg border border-fuchsia-400/80 bg-fuchsia-950/80 px-2.5 py-1 font-mono text-xs font-extrabold text-fuchsia-100 shadow-sm transition hover:bg-fuchsia-900/80 disabled:cursor-not-allowed disabled:border-slate-700 disabled:bg-slate-900 disabled:text-slate-300"
           >
-            Req. Nv.20
-          </span>
-        </button>
+            <span>⚡ Prestigio</span>
+            <span
+              data-ui-prestige-gain
+              class="rounded bg-fuchsia-500/30 px-1.5 py-0.5 text-[10px] font-bold text-fuchsia-100"
+            >
+              Req. Nv.20
+            </span>
+          </button>
+        </div>
       </div>
 
-      <!-- Bulk Purchase Selector Bar -->
-      <div class="flex shrink-0 items-center justify-between gap-2 border-b border-slate-800/80 px-3 py-1.5">
-        <span class="font-mono text-[11px] font-bold tracking-wider text-slate-300 uppercase">
-          Cantidad por compra (Lote)
-        </span>
+      <!-- Bulk Purchase Selector Bar + Compact Overclock Stats -->
+      <div class="flex shrink-0 items-center justify-between gap-2 border-b border-slate-800/80 px-3 py-1">
+        <div class="flex items-center gap-2 font-mono text-[11px]">
+          <span class="font-bold tracking-wider text-slate-300 uppercase">Lote</span>
+          <span class="text-slate-300 xl:hidden">
+            · Prest: <strong class="text-fuchsia-300 tabular-nums" data-ui-prestiges-compact>0</strong> · OC: <strong class="text-emerald-300 tabular-nums" data-ui-overclock-compact>1.00x</strong>
+          </span>
+        </div>
         <div class="grid grid-cols-4 gap-1" role="group" aria-label="Cantidad de compra en lote">
           <button
             type="button"
             data-bulk="1"
             aria-pressed="true"
-            class="inline-flex min-h-7 min-w-9 cursor-pointer items-center justify-center rounded bg-cyan-400 px-2.5 py-1 font-mono text-xs font-extrabold text-slate-950"
+            class="inline-flex min-h-7 min-w-9 cursor-pointer items-center justify-center rounded bg-cyan-400 px-2 py-0.5 font-mono text-xs font-extrabold text-slate-950"
           >
             x1
           </button>
@@ -343,7 +347,7 @@ const roomRecordText = roomBestRun
             type="button"
             data-bulk="10"
             aria-pressed="false"
-            class="inline-flex min-h-7 min-w-9 cursor-pointer items-center justify-center rounded border border-slate-700 bg-slate-900 px-2.5 py-1 font-mono text-xs font-bold text-slate-200 hover:bg-slate-800"
+            class="inline-flex min-h-7 min-w-9 cursor-pointer items-center justify-center rounded border border-slate-700 bg-slate-900 px-2 py-0.5 font-mono text-xs font-bold text-slate-200 hover:bg-slate-800"
           >
             x10
           </button>
@@ -351,7 +355,7 @@ const roomRecordText = roomBestRun
             type="button"
             data-bulk="25"
             aria-pressed="false"
-            class="inline-flex min-h-7 min-w-9 cursor-pointer items-center justify-center rounded border border-slate-700 bg-slate-900 px-2.5 py-1 font-mono text-xs font-bold text-slate-200 hover:bg-slate-800"
+            class="inline-flex min-h-7 min-w-9 cursor-pointer items-center justify-center rounded border border-slate-700 bg-slate-900 px-2 py-0.5 font-mono text-xs font-bold text-slate-200 hover:bg-slate-800"
           >
             x25
           </button>
@@ -359,25 +363,25 @@ const roomRecordText = roomBestRun
             type="button"
             data-bulk="MAX"
             aria-pressed="false"
-            class="inline-flex min-h-7 min-w-9 cursor-pointer items-center justify-center rounded border border-slate-700 bg-slate-900 px-2.5 py-1 font-mono text-xs font-bold text-slate-200 hover:bg-slate-800"
+            class="inline-flex min-h-7 min-w-9 cursor-pointer items-center justify-center rounded border border-slate-700 bg-slate-900 px-2 py-0.5 font-mono text-xs font-bold text-slate-200 hover:bg-slate-800"
           >
             MAX
           </button>
         </div>
       </div>
 
-      <!-- Scrollable Upgrades + Simultaneously Visible Passives (Option A1 on Desktop, Tabbed on Mobile) -->
-      <div class="min-h-0 flex-1 overflow-y-auto p-2.5 lg:p-3">
+      <!-- Upgrades + Simultaneously Visible 2-Column Passives on Desktop (Zero Scroll for all 8 Passives) -->
+      <div class="min-h-0 flex-1 overflow-y-auto p-2 lg:p-2.5">
         <!-- Tab 1: Mejoras 1% (Base 6 + Meta 2) -->
         <div
           id="panel-upgrades"
           role="tabpanel"
           aria-labelledby="tab-btn-upgrades"
           data-tab-panel="upgrades"
-          class="space-y-2 lg:block"
+          class="space-y-1.5 lg:block"
         >
-          <div class="grid grid-cols-2 gap-1.5 lg:gap-2" data-upgrades-grid></div>
-          <div class="grid grid-cols-2 gap-1.5 pt-1" data-meta-upgrades-grid></div>
+          <div class="grid grid-cols-2 gap-1.5" data-upgrades-grid></div>
+          <div class="grid grid-cols-2 gap-1.5" data-meta-upgrades-grid></div>
         </div>
 
         <!-- Tab 2: Arsenal (Mobile only; desktop uses the bottom arena hotbar) -->
@@ -414,22 +418,22 @@ const roomRecordText = roomBestRun
           ))}
         </div>
 
-        <!-- Tab 3: Poderes Pasivos (Simultaneously visible below Upgrades on Desktop per Option A1) -->
+        <!-- Tab 3: Poderes Pasivos (2-Column Compact Grid on Desktop so all 8 fit without scroll) -->
         <div
           id="panel-passives"
           role="tabpanel"
           aria-labelledby="tab-btn-passives"
           data-tab-panel="passives"
-          class="hidden space-y-1.5 lg:mt-3 lg:block lg:border-t lg:border-slate-800/90 lg:pt-3"
+          class="hidden space-y-1.5 lg:mt-2 lg:block lg:border-t lg:border-slate-800/90 lg:pt-2"
         >
           <div class="hidden items-center justify-between lg:flex">
-            <h3 class="text-xs font-extrabold tracking-wider text-slate-200 uppercase">
+            <h3 class="text-[11px] font-extrabold tracking-wider text-slate-200 uppercase">
               Poderes Pasivos (1%)
             </h3>
-            <span class="font-mono text-[11px] text-slate-300">Draft cada 20 niveles</span>
+            <span class="font-mono text-[10px] text-slate-300">Draft cada 20 niveles</span>
           </div>
-          <div class="space-y-1.5" data-passives-upgrade-list>
-            <p class="rounded-lg border border-dashed border-slate-800 p-3 text-center text-xs text-slate-300">
+          <div class="grid grid-cols-1 gap-1.5 lg:grid-cols-2" data-passives-upgrade-list>
+            <p class="col-span-full rounded-lg border border-dashed border-slate-800 p-2.5 text-center text-xs text-slate-300">
               Alcanza el Nivel 20 para elegir tu primer Poder Pasivo.
             </p>
           </div>
@@ -751,19 +755,19 @@ const roomRecordText = roomBestRun
     const mobileWeaponAlert = root.querySelector<HTMLElement>('[data-mobile-weapon-alert]')!;
     const mobileTabArsenalDot = root.querySelector<HTMLElement>('[data-mobile-tab-arsenal-dot]')!;
 
-    function renderUpgradeCardHtml(item: { id: UpgradeId; label: string }, compact: boolean): string {
+    function renderUpgradeCardHtml(item: { id: UpgradeId; label: string }): string {
       return `
         <button
           type="button"
           data-upgrade-id="${item.id}"
           data-affordable="true"
-          class="cursor-pointer rounded-lg border border-slate-700 bg-slate-900/95 ${compact ? 'px-2.5 py-1.5' : 'px-2.5 py-2'} text-left transition hover:border-cyan-400/60 active:scale-[0.99] disabled:cursor-not-allowed"
+          class="cursor-pointer rounded-lg border border-slate-700 bg-slate-900/95 px-2.5 py-1.5 text-left transition hover:border-cyan-400/60 active:scale-[0.99] disabled:cursor-not-allowed"
         >
           <div class="flex items-center justify-between gap-1">
             <span class="text-xs font-bold text-white">${item.label}</span>
             <span class="font-mono text-[11px] font-semibold text-cyan-300 tabular-nums" data-up-stat="${item.id}"></span>
           </div>
-          <div class="mt-1 flex items-center justify-between font-mono text-[11px]">
+          <div class="mt-0.5 flex items-center justify-between font-mono text-[11px]">
             <span class="text-slate-300" data-up-lvl="${item.id}">Nv.0</span>
             <span class="font-bold text-amber-300 tabular-nums" data-up-cost="${item.id}">◈ 10</span>
           </div>
@@ -771,8 +775,8 @@ const roomRecordText = roomBestRun
       `;
     }
 
-    upgradesGrid.innerHTML = PRIMARY_UPGRADES.map((u) => renderUpgradeCardHtml(u, false)).join('');
-    metaUpgradesGrid.innerHTML = META_UPGRADES.map((u) => renderUpgradeCardHtml(u, true)).join('');
+    upgradesGrid.innerHTML = PRIMARY_UPGRADES.map((u) => renderUpgradeCardHtml(u)).join('');
+    metaUpgradesGrid.innerHTML = META_UPGRADES.map((u) => renderUpgradeCardHtml(u)).join('');
 
     root.querySelectorAll<HTMLButtonElement>('[data-upgrade-id]').forEach((btn) => {
       btn.addEventListener('click', () => {
@@ -1164,7 +1168,7 @@ const roomRecordText = roomBestRun
         lastPassivesDomSignature = domSig;
         if (snap.ownedPassives.length === 0) {
           passivesListEl.innerHTML =
-            '<p class="rounded-lg border border-dashed border-slate-800 p-3 text-center text-xs text-slate-300">Alcanza el Nivel 20 para elegir tu primer Poder Pasivo.</p>';
+            '<p class="col-span-full rounded-lg border border-dashed border-slate-800 p-2.5 text-center text-xs text-slate-300">Alcanza el Nivel 20 para elegir tu primer Poder Pasivo.</p>';
         } else {
           passivesListEl.innerHTML = snap.ownedPassives
             .map((op) => {
@@ -1174,15 +1178,17 @@ const roomRecordText = roomBestRun
                 <button
                   type="button"
                   data-passive-up="${op.id}"
-                  class="flex w-full cursor-pointer items-center justify-between rounded-lg border border-slate-700 bg-slate-900/95 px-2.5 py-2 text-left transition hover:border-cyan-400/50 disabled:cursor-not-allowed"
+                  title="${def.shortDesc}"
+                  class="flex w-full cursor-pointer flex-col justify-between rounded-lg border border-slate-700 bg-slate-900/95 px-2.5 py-1.5 text-left transition hover:border-cyan-400/50 disabled:cursor-not-allowed"
                 >
-                  <div class="min-w-0 pr-2">
-                    <div class="text-xs font-bold text-white">
-                      ${def.name} <span class="font-mono text-[11px] text-cyan-300" data-passive-lvl="${op.id}">Nv.${op.level}</span>
-                    </div>
-                    <div class="truncate text-[11px] text-slate-300">${def.shortDesc}</div>
+                  <div class="flex w-full items-center justify-between gap-1">
+                    <span class="truncate text-xs font-bold text-white">${def.name}</span>
+                    <span class="shrink-0 font-mono text-[11px] font-bold text-cyan-300 tabular-nums" data-passive-lvl="${op.id}">Nv.${op.level}</span>
                   </div>
-                  <span class="shrink-0 font-mono text-xs font-bold text-amber-300 tabular-nums" data-passive-cost="${op.id}"></span>
+                  <div class="mt-0.5 flex w-full items-center justify-between gap-1.5">
+                    <span class="min-w-0 truncate text-[10px] text-slate-300">${def.shortDesc}</span>
+                    <span class="shrink-0 font-mono text-[11px] font-bold text-amber-300 tabular-nums" data-passive-cost="${op.id}"></span>
+                  </div>
                 </button>
               `;
             })
@@ -1208,21 +1214,21 @@ const roomRecordText = roomBestRun
         if (btn) {
           btn.disabled = !state.affordable;
           btn.className = state.affordable
-            ? 'flex w-full cursor-pointer items-center justify-between rounded-lg border border-cyan-500/45 bg-slate-900/95 px-2.5 py-2 text-left transition hover:border-cyan-400'
-            : 'flex w-full cursor-not-allowed items-center justify-between rounded-lg border border-slate-800 bg-slate-950/95 px-2.5 py-2 text-left text-slate-300';
+            ? 'flex w-full cursor-pointer flex-col justify-between rounded-lg border border-cyan-500/45 bg-slate-900/95 px-2.5 py-1.5 text-left transition hover:border-cyan-400'
+            : 'flex w-full cursor-not-allowed flex-col justify-between rounded-lg border border-slate-800 bg-slate-950/95 px-2.5 py-1.5 text-left text-slate-300';
         }
         if (lvlEl) {
           lvlEl.textContent = `Nv.${op.level}`;
         }
         if (costEl) {
           costEl.textContent = state.atCap
-            ? `TOPE Nv.${snap.level}`
+            ? `TOPE (${snap.level})`
             : `+${state.count} · ◈ ${formatCompactNumber(state.cost)}`;
           costEl.className = state.atCap
-            ? 'shrink-0 font-mono text-[11px] font-bold text-slate-300'
+            ? 'shrink-0 font-mono text-[10px] font-bold text-slate-300'
             : state.affordable
-              ? 'shrink-0 font-mono text-xs font-bold text-amber-300 tabular-nums'
-              : 'shrink-0 font-mono text-xs font-semibold text-amber-200/90 tabular-nums';
+              ? 'shrink-0 font-mono text-[11px] font-bold text-amber-300 tabular-nums'
+              : 'shrink-0 font-mono text-[11px] font-semibold text-amber-200/90 tabular-nums';
         }
       }
 
@@ -1252,8 +1258,12 @@ const roomRecordText = roomBestRun
 
       const prestigesEl = root!.querySelector('[data-ui-prestiges]');
       if (prestigesEl) prestigesEl.textContent = String(snap.prestiges);
+      const prestigesCompactEl = root!.querySelector('[data-ui-prestiges-compact]');
+      if (prestigesCompactEl) prestigesCompactEl.textContent = String(snap.prestiges);
       const multEl = root!.querySelector('[data-ui-overclock-mult]');
       if (multEl) multEl.textContent = `${snap.prestigeMultiplier.toFixed(2)}x`;
+      const multCompactEl = root!.querySelector('[data-ui-overclock-compact]');
+      if (multCompactEl) multCompactEl.textContent = `${snap.prestigeMultiplier.toFixed(2)}x`;
 
       const activeWeaponName = getWeaponById(snap.equippedWeapon).name;
       const weaponActive = root!.querySelector('[data-ui-weapon-active]');
@@ -1285,7 +1295,6 @@ const roomRecordText = roomBestRun
 
       // Upgrades values with current → next preview and accessible contrast
       for (const item of [...PRIMARY_UPGRADES, ...META_UPGRADES]) {
-        const isCompact = META_UPGRADES.some((m) => m.id === item.id);
         const lvl = snap.upgrades[item.id];
         const discount = item.id === 'shopDiscount' ? 0 : snap.upgrades.shopDiscount;
         const state = getUpgradeDisplayState(lvl, snap.coins, discount, bulk, snap.level);
@@ -1294,8 +1303,8 @@ const roomRecordText = roomBestRun
           btn.disabled = !state.affordable;
           btn.dataset.affordable = state.affordable ? 'true' : 'false';
           btn.className = state.affordable
-            ? `cursor-pointer rounded-lg border border-cyan-500/50 bg-slate-900/95 ${isCompact ? 'px-2.5 py-1.5' : 'px-2.5 py-2'} text-left transition hover:border-cyan-400 active:scale-[0.99]`
-            : `cursor-not-allowed rounded-lg border border-slate-800 bg-slate-950/95 ${isCompact ? 'px-2.5 py-1.5' : 'px-2.5 py-2'} text-left text-slate-300`;
+            ? 'cursor-pointer rounded-lg border border-cyan-500/50 bg-slate-900/95 px-2.5 py-1.5 text-left transition hover:border-cyan-400 active:scale-[0.99]'
+            : 'cursor-not-allowed rounded-lg border border-slate-800 bg-slate-950/95 px-2.5 py-1.5 text-left text-slate-300';
         }
         const statEl = root!.querySelector(`[data-up-stat="${item.id}"]`);
         if (statEl) {
