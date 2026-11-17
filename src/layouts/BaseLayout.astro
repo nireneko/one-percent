@@ -1,0 +1,47 @@
+---
+import '../styles/global.css';
+
+interface Props {
+  title: string;
+  description?: string;
+  ogTitle?: string;
+  ogDescription?: string;
+  ogUrl?: string;
+  noScrollMobile?: boolean;
+}
+
+const {
+  title,
+  description = 'One Percent (1%) — Videojuego incremental competitivo de ritmo rápido y speedruns.',
+  ogTitle = title,
+  ogDescription = description,
+  ogUrl = Astro.url.href,
+  noScrollMobile = false,
+} = Astro.props;
+---
+
+<!doctype html>
+<html lang="es" class="dark">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+    <meta name="theme-color" content="#07090e" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="One Percent (1%)" />
+    <meta property="og:title" content={ogTitle} />
+    <meta property="og:description" content={ogDescription} />
+    <meta property="og:url" content={ogUrl} />
+
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content={ogTitle} />
+    <meta name="twitter:description" content={ogDescription} />
+
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  </head>
+  <body class:list={['min-h-dvh bg-[#07090e] text-slate-100 antialiased selection:bg-cyan-500/30 selection:text-cyan-100', noScrollMobile && 'h-dvh overflow-hidden lg:h-auto lg:min-h-dvh lg:overflow-auto']}>
+    <slot />
+  </body>
+</html>
