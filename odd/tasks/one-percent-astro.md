@@ -37,7 +37,7 @@ Branch: `feat/one-percent-astro` | Delivery strategy: `exception-ok` (greenfield
 ## Tasks
 
 - [x] **T1** (`S1`): Initialize Astro 7.4.12 SSR project with `@astrojs/node`, `@tailwindcss/vite`, `better-sqlite3`, `vitest`, TypeScript config, and base layout. | Route: `inline` | Status: `done` (`npm run check` 0 errors, `npm run build` ok) | Risk: `none`
-- [ ] **T2** (`S2, S3, S4`): Implement game math, prestige, weapons, passives, 120-tick deterministic `GameLoop`, and `RunVerifier` with TDD unit tests. | Route: `inline` | Status: `pending`
+- [x] **T2** (`S2, S3, S4`): Implement game math, prestige, weapons, passives, 120-tick deterministic `GameLoop`, and `RunVerifier` with TDD unit tests. | Route: `inline` | Status: `done` (23/23 vitest pass, `astro check` 0 errors) | Risk: `none`
 - [ ] **T3** (`S5`): Implement SQLite WAL schema/client and `/api/rooms`, `/api/rooms/create`, `/api/runs` endpoints with TDD integration tests. | Route: `inline` | Status: `pending`
 - [ ] **T4** (`S4, S6, S7`): Implement `CanvasRenderer`, `RoomHeader`, `GameIsland` (Mobile-First 100dvh + Desktop 3-col), and SSR pages (`/`, `/r/[code]`, `/leaderboard`), plus end-to-end verification and `astro build`. | Route: `inline` | Status: `pending`
 
@@ -46,3 +46,4 @@ Branch: `feat/one-percent-astro` | Delivery strategy: `exception-ok` (greenfield
 - **L1 (2026-11-17)**: User request verbatim: `Revisa @[documento_de_dise_o_y_arquitectura_one_percent.md] he implementalo con la versión mas reciente de AstroJs.`
 - **L2 (2026-11-17)**: Explored environment and PRD. Node v24.21.0, npm 11.19.0, latest `astro@7.4.12`, `@astrojs/node@11.1.13`, `@tailwindcss/vite@4.3.5`, `better-sqlite3@13.2.0`, `vitest@5.1.0`. Astro 7 uses `output: 'server'` with `@astrojs/node` standalone (replacing deprecated `'hybrid'` from older PRD notes) and `@tailwindcss/vite` for Tailwind v4.
 - **L3 (2026-11-17)**: Engram mirror `odd/one-percent-astro/tasks` marked pending — Engram MCP process cwd points to `gentle-ai-engram` and `one-percent` has no registered session/config in Engram store. T1 completed: `astro check` (0 errors) and `astro build` passed.
+- **L4 (2026-11-17)**: T2 completed via TDD. Fixed `maxHistoricalLevel` tracking in `GameLoop.ts` (caught by Prestige RED test: must only update on prestige, not mid-run). `npm test`: 23/23 passed; `npm run check`: 0 errors.
