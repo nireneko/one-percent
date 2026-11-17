@@ -21,7 +21,11 @@ const shareUrl = `${Astro.url.origin}/r/${code}`;
 
 <header class="flex flex-wrap items-center justify-between gap-2 border-b border-cyan-500/20 bg-slate-950/90 px-3 py-2 text-xs backdrop-blur lg:px-6">
   <div class="flex flex-wrap items-center gap-2">
-    <a href="/" class="rounded bg-slate-800 px-2 py-1 font-mono font-bold text-cyan-300 hover:bg-slate-700">
+    <a
+      href="/"
+      aria-label="Inicio — One Percent"
+      class="inline-flex min-h-7 min-w-7 items-center justify-center rounded bg-slate-800 px-2.5 py-1 font-mono font-bold text-cyan-300 hover:bg-slate-700"
+    >
       1%
     </a>
     <span class="font-semibold text-white">Sala: {name}</span>
@@ -39,7 +43,7 @@ const shareUrl = `${Astro.url.origin}/r/${code}`;
         Récord a batir: <strong class="text-amber-200">{bestRun.playerName}</strong> — {formatSpeedrunTime(bestRun.timeMs)}
       </span>
     ) : (
-      <span class="font-mono text-slate-400" data-room-best-banner>
+      <span class="font-mono text-slate-300" data-room-best-banner>
         Sin récord aún — ¡sé el primero!
       </span>
     )}
@@ -47,13 +51,14 @@ const shareUrl = `${Astro.url.origin}/r/${code}`;
     <button
       type="button"
       data-copy-room-url={shareUrl}
-      class="cursor-pointer rounded-md border border-cyan-400/40 bg-cyan-500/15 px-2.5 py-1 font-medium text-cyan-200 transition hover:bg-cyan-500/25"
+      aria-live="polite"
+      class="inline-flex min-h-7 cursor-pointer items-center rounded-md border border-cyan-400/40 bg-cyan-500/15 px-2.5 py-1 font-medium text-cyan-200 transition hover:bg-cyan-500/25"
     >
       Copiar enlace
     </button>
     <a
       href="/leaderboard"
-      class="rounded-md border border-slate-700 bg-slate-900 px-2.5 py-1 text-slate-200 hover:border-slate-500"
+      class="inline-flex min-h-7 items-center rounded-md border border-slate-700 bg-slate-900 px-2.5 py-1 text-slate-200 hover:border-slate-500"
     >
       Ranking
     </a>
