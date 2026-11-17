@@ -1,0 +1,366 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { UPGRADE_IDS, UPGRADE_LABELS } from '../engine/upgrades';
+import { PASSIVES } from '../engine/passives';
+import { WEAPONS } from '../engine/weapons';
+import type { UpgradeId } from '../engine/types';
+
+const UPGRADE_DETAILS: Record<UpgradeId, { desc: string; persists?: boolean }> = {
+  damage: { desc: 'Aumenta el daño base en +1% compuesto por nivel (1.01^nivel).' },
+  fireRate: { desc: 'Aumenta la cadencia del arma en +1% compuesto por nivel (1.01^nivel).' },
+  critChance: { desc: 'Suma +1% de probabilidad crítica por nivel. Al superar 100%, desborda a tiers superiores.' },
+  critDamage: { desc: 'Multiplica el daño crítico del arma por 1.01^nivel.' },
+  coinDrop: { desc: 'Base 50% + 1% por nivel de soltar moneda al impactar. >100% permite múltiples monedas.' },
+  coinPurity: { desc: 'Multiplica el valor de cada moneda por 1.005^nivel.' },
+  shopDiscount: { desc: 'Reduce el coste de mejoras y pasivas dividiéndolo por 1.005^nivel (no se auto-descuenta).' },
+  overclockPower: { desc: 'Multiplica tu bonificación de Prestigio en +5% por nivel (1 + 0.05 × nivel).', persists: true },
+};
+---
+
+<BaseLayout
+  title="Ayuda y Guía del Juego — One Percent (1%)"
+  description="Guía completa de One Percent: objetivo, modos Sprint 300 y Maratón 1000, combate, desbordamiento crítico, prestigio, armas, mejoras, pasivas, salas de grupo y leaderboard."
+>
+  <div class="mx-auto max-w-6xl px-4 py-6 sm:px-6 lg:py-8">
+    <header class="mb-6 flex flex-wrap items-center justify-between gap-4 border-b border-slate-800 pb-4">
+      <div>
+        <div class="flex flex-wrap items-center gap-3">
+          <a href="/" class="font-mono text-xs font-bold text-cyan-400 hover:underline">
+            ← Volver a la Arena
+          </a>
+          <span class="text-slate-600" aria-hidden="true">·</span>
+          <a href="/leaderboard" class="font-mono text-xs font-bold text-slate-300 hover:text-white hover:underline">
+            Ver Leaderboard
+          </a>
+        </div>
+        <h1 class="mt-1 text-2xl font-black tracking-tight text-white sm:text-3xl">
+          Guía y Mecánicas de One Percent (1%)
+        </h1>
+        <p class="mt-1 max-w-2xl text-sm text-slate-300">
+          Todo lo que necesitas saber sobre el interés compuesto del daño, armas, mejoras, pasivas, salas privadas y clasificación oficial.
+        </p>
+      </div>
+
+      <div class="flex flex-wrap gap-2">
+        <a
+          href="/?mode=sprint_300"
+          class="rounded-lg bg-cyan-400 px-3.5 py-2 text-xs font-extrabold text-slate-950 transition hover:bg-cyan-300"
+        >
+          Jugar Sprint 300
+        </a>
+        <a
+          href="/?mode=full_1000"
+          class="rounded-lg border border-fuchsia-400/40 bg-fuchsia-500/15 px-3.5 py-2 text-xs font-extrabold text-fuchsia-200 transition hover:bg-fuchsia-500/25"
+        >
+          Jugar Maratón 1000
+        </a>
+      </div>
+    </header>
+
+    <!-- Índice rápido -->
+    <nav aria-label="Índice de secciones de ayuda" class="mb-6 rounded-2xl border border-slate-800 bg-slate-950/80 p-3.5">
+      <ul class="flex flex-wrap gap-2 font-mono text-xs">
+        <li><a href="#objetivo" class="inline-block rounded-lg border border-slate-800 bg-slate-900 px-3 py-1.5 text-cyan-300 hover:border-cyan-500/40 hover:bg-slate-800">1. Objetivo y Modos</a></li>
+        <li><a href="#combate" class="inline-block rounded-lg border border-slate-800 bg-slate-900 px-3 py-1.5 text-slate-200 hover:border-cyan-500/40 hover:bg-slate-800">2. Combate y Controles</a></li>
+        <li><a href="#criticos" class="inline-block rounded-lg border border-slate-800 bg-slate-900 px-3 py-1.5 text-amber-300 hover:border-amber-400/40 hover:bg-slate-800">3. Desbordamiento Crítico</a></li>
+        <li><a href="#prestigio" class="inline-block rounded-lg border border-slate-800 bg-slate-900 px-3 py-1.5 text-fuchsia-300 hover:border-fuchsia-400/40 hover:bg-slate-800">4. Prestigio (Overclock)</a></li>
+        <li><a href="#armas" class="inline-block rounded-lg border border-slate-800 bg-slate-900 px-3 py-1.5 text-slate-200 hover:border-cyan-500/40 hover:bg-slate-800">5. Armas</a></li>
+        <li><a href="#mejoras" class="inline-block rounded-lg border border-slate-800 bg-slate-900 px-3 py-1.5 text-slate-200 hover:border-cyan-500/40 hover:bg-slate-800">6. Mejoras</a></li>
+        <li><a href="#pasivas" class="inline-block rounded-lg border border-slate-800 bg-slate-900 px-3 py-1.5 text-fuchsia-200 hover:border-fuchsia-400/40 hover:bg-slate-800">7. Pasivas</a></li>
+        <li><a href="#grupos" class="inline-block rounded-lg border border-slate-800 bg-slate-900 px-3 py-1.5 text-emerald-300 hover:border-emerald-400/40 hover:bg-slate-800">8. Grupos / Salas</a></li>
+        <li><a href="#leaderboard" class="inline-block rounded-lg border border-slate-800 bg-slate-900 px-3 py-1.5 text-cyan-200 hover:border-cyan-400/40 hover:bg-slate-800">9. Leaderboard</a></li>
+      </ul>
+    </nav>
+
+    <div class="space-y-6">
+      <!-- 1. Objetivo y Modos -->
+      <section id="objetivo" class="rounded-2xl border border-slate-800 bg-slate-950/80 p-5">
+        <h2 class="text-lg font-black text-white sm:text-xl">1. Objetivo del juego y Modos</h2>
+        <p class="mt-2 text-sm leading-relaxed text-slate-300">
+          <strong class="text-white">One Percent (1%)</strong> es un <span class="text-cyan-300 font-semibold">speedrun incremental</span> basado en el interés compuesto.
+          Tu objetivo es destruir cubos desde el <strong class="font-mono text-white">Nivel 1</strong> hasta alcanzar el nivel meta en el <strong class="text-white">menor tiempo posible</strong>.
+        </p>
+
+        <div class="mt-4 grid gap-3 sm:grid-cols-2">
+          <div class="rounded-xl border border-cyan-500/30 bg-cyan-500/5 p-4">
+            <div class="flex items-center justify-between">
+              <h3 class="font-mono text-sm font-black text-cyan-300">Sprint 300</h3>
+              <span class="rounded bg-cyan-500/20 px-2 py-0.5 font-mono text-[11px] font-bold text-cyan-200">Meta: Nv. 300</span>
+            </div>
+            <p class="mt-1.5 text-xs leading-relaxed text-slate-300">
+              Formato rápido y agresivo. El cubo del nivel 300 es el <strong class="text-white">Jefe Final</strong> con <strong class="font-mono text-cyan-200">3×</strong> puntos de vida. Ideal para optimizar rutas cortas y prestigios tempranos.
+            </p>
+          </div>
+
+          <div class="rounded-xl border border-fuchsia-500/30 bg-fuchsia-500/5 p-4">
+            <div class="flex items-center justify-between">
+              <h3 class="font-mono text-sm font-black text-fuchsia-300">Maratón 1000</h3>
+              <span class="rounded bg-fuchsia-500/20 px-2 py-0.5 font-mono text-[11px] font-bold text-fuchsia-200">Meta: Nv. 1000</span>
+            </div>
+            <p class="mt-1.5 text-xs leading-relaxed text-slate-300">
+              Carrera de resistencia y escalado profundo. El Jefe Final aparece en el nivel 1000 con <strong class="font-mono text-fuchsia-200">3×</strong> vida. Aquí brillan las sinergias de pasivas y múltiples ciclos de Overclock.
+            </p>
+          </div>
+        </div>
+
+        <div class="mt-4 rounded-xl border border-slate-800 bg-slate-900/70 px-4 py-3 font-mono text-xs text-slate-300">
+          <span class="font-bold text-slate-100">Escalado de vida del cubo:</span>
+          <span class="tabular-nums text-cyan-300"> 8 × 1.039^(nivel - 1)</span>
+          <span class="text-slate-400"> (+3.9% compuesto por nivel; Jefe Final ×3).</span>
+        </div>
+      </section>
+
+      <!-- 2. Combate y Controles -->
+      <section id="combate" class="rounded-2xl border border-slate-800 bg-slate-950/80 p-5">
+        <h2 class="text-lg font-black text-white sm:text-xl">2. Combate y Controles</h2>
+        <div class="mt-3 grid gap-4 md:grid-cols-2">
+          <div class="space-y-2 text-sm text-slate-300">
+            <p>
+              <strong class="text-white">Disparo automático:</strong> Tu arma equipada dispara de forma continua según su cadencia base multiplicada por tus mejoras (<code class="font-mono text-xs text-cyan-300">cadencia × 1.01^nivel</code>).
+            </p>
+            <p>
+              <strong class="text-white">Ataque manual:</strong> Cada clic o toque sobre el cubo ejecuta un disparo inmediato adicional. Si mantienes pulsado el clic, el toque o las teclas <kbd class="rounded border border-slate-700 bg-slate-900 px-1.5 py-0.5 font-mono text-xs text-white">Espacio</kbd> / <kbd class="rounded border border-slate-700 bg-slate-900 px-1.5 py-0.5 font-mono text-xs text-white">Enter</kbd>, disparas una ráfaga extra a <strong class="font-mono text-cyan-300">+2.5 golpes/s</strong>.
+            </p>
+          </div>
+
+          <div class="rounded-xl border border-slate-800 bg-slate-900/70 p-4">
+            <h3 class="font-mono text-xs font-bold uppercase tracking-wider text-slate-400">Atajos de teclado</h3>
+            <ul class="mt-2.5 space-y-1.5 font-mono text-xs text-slate-200">
+              <li class="flex items-center justify-between">
+                <span>Disparo manual / ráfaga</span>
+                <kbd class="rounded border border-slate-700 bg-slate-950 px-2 py-0.5 text-cyan-300">Espacio / Enter</kbd>
+              </li>
+              <li class="flex items-center justify-between">
+                <span>Cambiar de arma (1 a 5)</span>
+                <kbd class="rounded border border-slate-700 bg-slate-950 px-2 py-0.5 text-cyan-300">1 - 5</kbd>
+              </li>
+              <li class="flex items-center justify-between">
+                <span>Activar Prestigio (Overclock)</span>
+                <kbd class="rounded border border-slate-700 bg-slate-950 px-2 py-0.5 text-fuchsia-300">P</kbd>
+              </li>
+              <li class="flex items-center justify-between">
+                <span>Reiniciar partida</span>
+                <kbd class="rounded border border-slate-700 bg-slate-950 px-2 py-0.5 text-amber-300">R</kbd>
+              </li>
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      <!-- 3. Desbordamiento Crítico -->
+      <section id="criticos" class="rounded-2xl border border-slate-800 bg-slate-950/80 p-5">
+        <h2 class="text-lg font-black text-white sm:text-xl">3. Desbordamiento Crítico (Crit Overflow)</h2>
+        <p class="mt-2 text-sm text-slate-300">
+          Cada nivel de <strong class="text-white">Prob. Crítico</strong> suma <strong class="font-mono text-amber-300">+1%</strong>.
+          Cuando superas el <strong class="font-mono text-white">100%</strong>, la probabilidad sobrante no se pierde: desborda a tiers superiores que duplican exponencialmente el multiplicador crítico (<code class="font-mono text-xs text-cyan-300">mult_crit × 2^(tier - 1)</code>).
+        </p>
+
+        <div class="mt-4 grid gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
+          <div class="rounded-xl border border-amber-400/30 bg-amber-500/10 p-3">
+            <div class="font-mono text-xs font-black text-amber-300">Tier 1 · Crítico</div>
+            <div class="mt-1 font-mono text-[11px] text-slate-300">1% – 100% · 1× mult. crítico</div>
+          </div>
+          <div class="rounded-xl border border-red-400/30 bg-red-500/10 p-3">
+            <div class="font-mono text-xs font-black text-red-300">Tier 2 · Súper Crítico</div>
+            <div class="mt-1 font-mono text-[11px] text-slate-300">&gt;100% · 2× mult. crítico</div>
+          </div>
+          <div class="rounded-xl border border-purple-400/30 bg-purple-500/10 p-3">
+            <div class="font-mono text-xs font-black text-purple-300">Tier 3 · Híper Crítico</div>
+            <div class="mt-1 font-mono text-[11px] text-slate-300">&gt;200% · 4× mult. crítico</div>
+          </div>
+          <div class="rounded-xl border border-cyan-400/30 bg-cyan-500/10 p-3">
+            <div class="font-mono text-xs font-black text-cyan-300">Tier 4+ · Singularidad</div>
+            <div class="mt-1 font-mono text-[11px] text-slate-300">&gt;300% · 2^(tier-1)× mult.</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 4. Prestigio / Overclock -->
+      <section id="prestigio" class="rounded-2xl border border-fuchsia-500/30 bg-slate-950/80 p-5">
+        <h2 class="text-lg font-black text-white sm:text-xl">4. Prestigio (Overclock)</h2>
+        <p class="mt-2 text-sm text-slate-300">
+          Cuando avanzas al menos <strong class="font-mono text-fuchsia-300">20 niveles</strong> respecto a tu prestigio anterior, puedes activar el <strong class="text-white">Overclock</strong> (atajo <kbd class="rounded border border-slate-700 bg-slate-900 px-1.5 py-0.5 font-mono text-xs text-fuchsia-300">P</kbd>) para reiniciar la escalada con un multiplicador permanente enorme.
+        </p>
+
+        <div class="mt-4 grid gap-3 md:grid-cols-3">
+          <div class="rounded-xl border border-slate-800 bg-slate-900/70 p-3.5">
+            <h3 class="font-mono text-xs font-bold text-fuchsia-300">Cargas ganadas</h3>
+            <p class="mt-1.5 text-xs leading-relaxed text-slate-300">
+              <strong class="text-white">Por récord:</strong> 1 carga cada 10 niveles por encima de tu máximo histórico.<br />
+              <strong class="text-white">Por repetición:</strong> 1 carga cada 40 niveles ya superados.
+            </p>
+          </div>
+          <div class="rounded-xl border border-slate-800 bg-slate-900/70 p-3.5">
+            <h3 class="font-mono text-xs font-bold text-cyan-300">Bonificación</h3>
+            <p class="mt-1.5 text-xs leading-relaxed text-slate-300">
+              <strong class="text-white">Daño:</strong> <span class="font-mono tabular-nums text-cyan-200">1.18^cargas × (1 + 0.05 × Pot. Overclock)</span>.<br />
+              <strong class="text-white">Monedas:</strong> <span class="font-mono tabular-nums text-amber-200">√(mult. daño)</span>.
+            </p>
+          </div>
+          <div class="rounded-xl border border-slate-800 bg-slate-900/70 p-3.5">
+            <h3 class="font-mono text-xs font-bold text-emerald-300">Qué conservas</h3>
+            <p class="mt-1.5 text-xs leading-relaxed text-slate-300">
+              Reinicia nivel a 1, monedas a 0, arma a Pistola y las 7 mejoras base. <strong class="text-white">Conservas</strong> cargas de Overclock, <strong class="text-fuchsia-200">Pot. Overclock</strong> y todas tus <strong class="text-fuchsia-200">Pasivas</strong> con su nivel.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <!-- 5. Armas -->
+      <section id="armas" class="rounded-2xl border border-slate-800 bg-slate-950/80 p-5">
+        <h2 class="text-lg font-black text-white sm:text-xl">5. Armas (5 desbloqueables por run)</h2>
+        <p class="mt-1 text-sm text-slate-300">
+          Se desbloquean automáticamente al alcanzar su nivel en la run actual (se reinician al hacer Prestigio). Cambia entre ellas con las teclas <kbd class="rounded border border-slate-700 bg-slate-900 px-1.5 py-0.5 font-mono text-xs text-white">1–5</kbd>.
+        </p>
+
+        <div class="mt-4 overflow-x-auto">
+          <table class="w-full text-left text-xs">
+            <thead class="border-b border-slate-800 font-mono text-[11px] uppercase text-slate-400">
+              <tr>
+                <th class="pb-2 pr-3">Arma</th>
+                <th class="pb-2 pr-3">Desbloqueo (Sprint / Maratón)</th>
+                <th class="pb-2 pr-3">Daño</th>
+                <th class="pb-2 pr-3">Cadencia</th>
+                <th class="pb-2 pr-3">Crítico base</th>
+                <th class="pb-2">Especial / Monedas</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-800/80">
+              {WEAPONS.map((w, idx) => (
+                <tr class="align-top">
+                  <td class="py-3 pr-3">
+                    <div class="font-bold text-white">[{idx + 1}] {w.name}</div>
+                    <div class="mt-0.5 text-[11px] text-slate-400">{w.shortDesc}</div>
+                  </td>
+                  <td class="py-3 pr-3 font-mono tabular-nums text-cyan-300">
+                    Nv. {w.unlockLevel.sprint_300} / {w.unlockLevel.full_1000}
+                  </td>
+                  <td class="py-3 pr-3 font-mono tabular-nums text-slate-200">
+                    {w.pellets > 1 ? `${w.pellets} × ${w.damageMult}×` : `${w.damageMult}×`}
+                  </td>
+                  <td class="py-3 pr-3 font-mono tabular-nums text-slate-200">{w.fireRate}/s</td>
+                  <td class="py-3 pr-3 font-mono tabular-nums text-amber-300">{w.baseCritMult}×</td>
+                  <td class="py-3 font-mono text-[11px] text-slate-300">
+                    {w.coinMult}× monedas
+                    {w.maxHpPercentBonus > 0 && (
+                      <span class="block text-fuchsia-300">+{(w.maxHpPercentBonus * 100).toFixed(1)}% HP máx/golpe</span>
+                    )}
+                    {w.overkillTransfer && (
+                      <span class="block text-cyan-300">100% Overkill en cadena</span>
+                    )}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- 6. Mejoras -->
+      <section id="mejoras" class="rounded-2xl border border-slate-800 bg-slate-950/80 p-5">
+        <h2 class="text-lg font-black text-white sm:text-xl">6. Mejoras de Tienda (8 mejoras)</h2>
+        <p class="mt-1 text-sm text-slate-300">
+          Coste base: <code class="font-mono text-xs text-amber-300">10 × 1.03^nivel / 1.005^Descuento</code> (compra rápida <span class="font-mono text-white">x1 / x10 / x25 / MAX</span>).
+          El nivel máximo de cada mejora está limitado al <strong class="text-white">nivel del cubo actual</strong>, y <strong class="text-white">Descuento Tienda</strong> no se descuenta a sí mismo.
+        </p>
+
+        <div class="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          {UPGRADE_IDS.map((id) => {
+            const detail = UPGRADE_DETAILS[id];
+            return (
+              <div class="rounded-xl border border-slate-800 bg-slate-900/70 p-3.5">
+                <div class="flex items-center justify-between gap-2">
+                  <h3 class="text-sm font-bold text-white">{UPGRADE_LABELS[id]}</h3>
+                  {detail.persists && (
+                    <span class="rounded bg-fuchsia-500/20 px-1.5 py-0.5 font-mono text-[10px] font-bold text-fuchsia-200">
+                      Persiste
+                    </span>
+                  )}
+                </div>
+                <p class="mt-1 text-xs leading-relaxed text-slate-300">{detail.desc}</p>
+              </div>
+            );
+          })}
+        </div>
+      </section>
+
+      <!-- 7. Pasivas -->
+      <section id="pasivas" class="rounded-2xl border border-slate-800 bg-slate-950/80 p-5">
+        <h2 class="text-lg font-black text-white sm:text-xl">7. Pasivas (Draft cada 20 niveles)</h2>
+        <p class="mt-1 text-sm text-slate-300">
+          Cada <strong class="font-mono text-fuchsia-300">20 niveles</strong> (20, 40, 60...) se pausa la partida para elegir 1 de 3 pasivas deterministas según la semilla.
+          Puedes subirlas de nivel con monedas (mismo coste que las mejoras, hasta el nivel del cubo actual) y <strong class="text-white">se conservan al hacer Prestigio</strong>.
+        </p>
+
+        <div class="mt-4 grid gap-3 sm:grid-cols-2">
+          {PASSIVES.map((p) => (
+            <div class="rounded-xl border border-slate-800 bg-slate-900/70 p-3.5">
+              <div class="flex items-center justify-between gap-2">
+                <h3 class="text-sm font-bold text-fuchsia-200">{p.name}</h3>
+                {p.intervalSeconds > 0 && (
+                  <span class="font-mono text-[11px] text-slate-400">Cada {p.intervalSeconds}s</span>
+                )}
+              </div>
+              <p class="mt-1 text-xs leading-relaxed text-slate-300">{p.shortDesc}</p>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      <!-- 8. Grupos / Salas -->
+      <section id="grupos" class="rounded-2xl border border-emerald-500/30 bg-slate-950/80 p-5">
+        <h2 class="text-lg font-black text-white sm:text-xl">8. Grupos y Salas Privadas</h2>
+        <p class="mt-2 text-sm text-slate-300">
+          Compite con amigos o tu comunidad creando una sala desde el botón <span class="rounded border border-cyan-400/50 bg-cyan-500/15 px-2 py-0.5 font-mono text-xs font-semibold text-cyan-200">+ Sala</span> en la barra superior.
+        </p>
+
+        <div class="mt-4 grid gap-3 md:grid-cols-3">
+          <div class="rounded-xl border border-slate-800 bg-slate-900/70 p-3.5">
+            <h3 class="font-mono text-xs font-bold text-emerald-300">Crear y compartir</h3>
+            <p class="mt-1.5 text-xs leading-relaxed text-slate-300">
+              Elige un nombre (2–48 caracteres) y el modo (<span class="text-cyan-300">Sprint 300</span> o <span class="text-fuchsia-300">Maratón 1000</span>). Se genera un código único (ej. <code class="font-mono text-white">CURRO-99</code>) y un enlace <code class="font-mono text-cyan-300">/r/CODIGO</code> para copiar y compartir.
+            </p>
+          </div>
+
+          <div class="rounded-xl border border-slate-800 bg-slate-900/70 p-3.5">
+            <h3 class="font-mono text-xs font-bold text-cyan-300">Semilla Fija vs Semilla Libre</h3>
+            <p class="mt-1.5 text-xs leading-relaxed text-slate-300">
+              <strong class="text-white">Semilla Fija:</strong> todos los jugadores reciben exactamente las mismas opciones de pasivas en cada draft (competición justa).<br />
+              <strong class="text-white">Semilla Libre:</strong> cada jugador juega con su propia semilla aleatoria.
+            </p>
+          </div>
+
+          <div class="rounded-xl border border-slate-800 bg-slate-900/70 p-3.5">
+            <h3 class="font-mono text-xs font-bold text-amber-300">Ranking de la sala</h3>
+            <p class="mt-1.5 text-xs leading-relaxed text-slate-300">
+              La cabecera de la sala muestra el <strong class="text-amber-200">Récord a batir</strong> en tiempo real y conserva un <strong class="text-white">Top 50</strong> propio. También puedes buscar salas por nombre o código desde el Leaderboard.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <!-- 9. Leaderboard y Verificación -->
+      <section id="leaderboard" class="rounded-2xl border border-slate-800 bg-slate-950/80 p-5">
+        <h2 class="text-lg font-black text-white sm:text-xl">9. Leaderboard y Verificación Oficial</h2>
+        <div class="mt-3 grid gap-3 md:grid-cols-2">
+          <div class="space-y-2 text-xs leading-relaxed text-slate-300 sm:text-sm">
+            <p>
+              <strong class="text-white">Top 100 Global:</strong> Reúne todas las partidas oficiales (tanto individuales como de salas) ordenadas por el menor tiempo en <strong class="text-cyan-300">Sprint 300</strong> y <strong class="text-fuchsia-300">Maratón 1000</strong>.
+            </p>
+            <p>
+              <strong class="text-white">Filtros de periodo:</strong> Puedes alternar entre <span class="font-mono text-cyan-200">Histórico</span>, <span class="font-mono text-cyan-200">Semanal</span> (últimos 7 días) y <span class="font-mono text-cyan-200">Mensual</span> (últimos 30 días).
+            </p>
+          </div>
+          <div class="space-y-2 text-xs leading-relaxed text-slate-300 sm:text-sm">
+            <p>
+              <strong class="text-white">Inspección de Builds (<span class="font-mono text-cyan-300">Ver niveles</span>):</strong> Pulsa en cualquier marca del ranking para abrir su ficha con el arma final, DPS pico, prestigios, niveles de las 8 mejoras y pasivas equipadas.
+            </p>
+            <p>
+              <strong class="text-white">Partidas Oficiales:</strong> Al iniciar una run se emite un token firmado; al terminarla, el servidor valida tiempo mínimo plausible, daño acumulado, desbloqueos e integridad (<code class="font-mono text-xs text-cyan-300">SHA-256</code>) antes de publicarla.
+            </p>
+          </div>
+        </div>
+      </section>
+    </div>
+  </div>
+</BaseLayout>
