@@ -1,0 +1,166 @@
+---
+import { searchRooms } from '../db/rooms';
+import { getGlobalLeaderboard } from '../db/runs';
+import { formatCompactNumber, formatSpeedrunTime } from '../engine/formatters';
+import type { GameMode } from '../engine/types';
+import { getWeaponById } from '../engine/weapons';
+import BaseLayout from '../layouts/BaseLayout.astro';
+
+const activeTab: GameMode =
+  Astro.url.searchParams.get('mode') === 'full_1000' ? 'full_1000' : 'sprint_300';
+const roomQuery = Astro.url.searchParams.get('q') ?? '';
+
+const sprintRuns = getGlobalLeaderboard('sprint_300', 50);
+const marathonRuns = getGlobalLeaderboard('full_1000', 50);
+const activeRuns = activeTab === 'full_1000' ? marathonRuns : sprintRuns;
+const matchingRooms = searchRooms(roomQuery, 18);
+---
+
+<BaseLayout
+  title="Leaderboard Global y Salas — One Percent (1%)"
+  description="Clasificaciones oficiales de One Percent en Modo Sprint (300) y Maratón (1000), además del buscador de salas privadas."
+>
+  <div class="mx-auto max-w-6xl px-4 py-6 sm:px-6 lg:py-8">
+    <header class="mb-6 flex flex-wrap items-center justify-between gap-4 border-b border-slate-800 pb-4">
+      <div>
+        <a href="/" class="font-mono text-xs font-bold text-cyan-400 hover:underline">← Volver a la Arena</a>
+        <h1 class="mt-1 text-2xl font-black tracking-tight text-white sm:text-3xl">
+          Leaderboard Global & Salas
+        </h1>
+      </div>
+      <div class="flex gap-2">
+        <a href="/?mode=sprint_300" class="rounded-lg bg-cyan-400 px-3.5 py-2 text-xs font-extrabold text-slate-950 hover:bg-cyan-300">
+          Jugar Sprint 300
+        </a>
+        <a href="/?mode=full_1000" class="rounded-lg border border-fuchsia-400/40 bg-fuchsia-500/15 px-3.5 py-2 text-xs font-extrabold text-fuchsia-200 hover:bg-fuchsia-500/25">
+          Jugar Maratón 1000
+        </a>
+      </div>
+    </header>
+
+    <div class="grid gap-6 lg:grid-cols-[1.6fr_1fr]">
+      <!-- Global Leaderboard Tabs -->
+      <section class="rounded-2xl border border-slate-800 bg-slate-950/80 p-4 sm:p-5">
+        <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
+          <div class="flex gap-2">
+            <a
+              href={`/leaderboard?mode=sprint_300${roomQuery ? `&q=${encodeURIComponent(roomQuery)}` : ''}`}
+              class:list={[
+                'rounded-lg px-3.5 py-2 text-xs font-extrabold transition',
+                activeTab === 'sprint_300'
+                  ? 'bg-cyan-400 text-slate-950'
+                  : 'bg-slate-900 text-slate-300 hover:bg-slate-800',
+              ]}
+            >
+              Sprint 300 ({sprintRuns.length})
+            </a>
+            <a
+              href={`/leaderboard?mode=full_1000${roomQuery ? `&q=${encodeURIComponent(roomQuery)}` : ''}`}
+              class:list={[
+                'rounded-lg px-3.5 py-2 text-xs font-extrabold transition',
+                activeTab === 'full_1000'
+                  ? 'bg-fuchsia-400 text-slate-950'
+                  : 'bg-slate-900 text-slate-300 hover:bg-slate-800',
+              ]}
+            >
+              Maratón 1000 ({marathonRuns.length})
+            </a>
+          </div>
+          <span class="font-mono text-xs text-slate-400">Solo partidas verificadas</span>
+        </div>
+
+        {activeRuns.length === 0 ? (
+          <div class="rounded-xl border border-dashed border-slate-800 p-8 text-center text-sm text-slate-400">
+            Aún no hay tiempos oficiales registrados en esta modalidad. ¡Completa una partida para inaugurar el ranking!
+          </div>
+        ) : (
+          <div class="overflow-x-auto">
+            <table class="w-full text-left text-xs">
+              <thead>
+                <tr class="border-b border-slate-800 font-mono text-[11px] text-slate-400 uppercase">
+                  <th class="py-2 pr-3">#</th>
+                  <th class="py-2 pr-3">Jugador</th>
+                  <th class="py-2 pr-3">Tiempo</th>
+                  <th class="py-2 pr-3">Pico DPS</th>
+                  <th class="py-2 pr-3">Arma</th>
+                  <th class="py-2">Sala</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-900">
+                {activeRuns.map((run, idx) => (
+                  <tr class="hover:bg-slate-900/50">
+                    <td class="py-2.5 pr-3 font-mono font-bold text-slate-400">{idx + 1}</td>
+                    <td class="py-2.5 pr-3 font-semibold text-white">{run.player_name}</td>
+                    <td class="py-2.5 pr-3 font-mono font-bold text-cyan-300 tabular-nums">
+                      {formatSpeedrunTime(run.time_ms)}
+                    </td>
+                    <td class="py-2.5 pr-3 font-mono text-amber-300 tabular-nums">
+                      {formatCompactNumber(run.peak_dps)}
+                    </td>
+                    <td class="py-2.5 pr-3 text-slate-300">
+                      {getWeaponById(run.weapon_used as never).name}
+                    </td>
+                    <td class="py-2.5 font-mono">
+                      {run.room_code ? (
+                        <a href={`/r/${run.room_code}`} class="text-cyan-400 hover:underline">
+                          {run.room_code}
+                        </a>
+                      ) : (
+                        <span class="text-slate-500">Global</span>
+                      )}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </section>
+
+      <!-- Room Search -->
+      <aside class="rounded-2xl border border-slate-800 bg-slate-950/80 p-4 sm:p-5">
+        <h2 class="text-base font-extrabold text-white">Buscador de Salas</h2>
+        <p class="mt-1 text-xs text-slate-400">Busca por código (ej. CURRO-99) o nombre del grupo.</p>
+
+        <form method="get" action="/leaderboard" class="mt-3 flex gap-2">
+          <input type="hidden" name="mode" value={activeTab} />
+          <input
+            type="search"
+            name="q"
+            value={roomQuery}
+            placeholder="Buscar sala..."
+            class="w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-xs text-white focus:border-cyan-400 focus:outline-none"
+          />
+          <button type="submit" class="cursor-pointer rounded-lg bg-slate-800 px-3 py-2 text-xs font-bold text-white hover:bg-slate-700">
+            Buscar
+          </button>
+        </form>
+
+        <div class="mt-4 space-y-2">
+          {matchingRooms.length === 0 ? (
+            <p class="rounded-lg border border-dashed border-slate-800 p-4 text-center text-xs text-slate-500">
+              No se encontraron salas con ese criterio.
+            </p>
+          ) : (
+            matchingRooms.map((room) => (
+              <a
+                href={`/r/${room.code}`}
+                class="flex items-center justify-between rounded-xl border border-slate-800 bg-slate-900/70 p-3 transition hover:border-cyan-400/50"
+              >
+                <div>
+                  <div class="text-sm font-bold text-white">{room.name}</div>
+                  <div class="font-mono text-[11px] text-slate-400">
+                    {room.code} · {room.game_mode === 'sprint_300' ? 'Sprint 300' : 'Maratón 1000'}
+                  </div>
+                </div>
+                <span class="rounded bg-cyan-500/15 px-2 py-1 font-mono text-[11px] font-bold text-cyan-300">
+                  Entrar →
+                </span>
+              </a>
+            ))
+          )}
+        </div>
+      </aside>
+    </div>
+  </div>
+</BaseLayout>

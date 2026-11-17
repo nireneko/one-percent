@@ -1,0 +1,80 @@
+---
+import GameIsland from '../../components/GameIsland.astro';
+import RoomHeader from '../../components/RoomHeader.astro';
+import { getRoomByCode, getRoomLeaderboard } from '../../db/rooms';
+import { formatSpeedrunTime } from '../../engine/formatters';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+
+const code = Astro.params.code ?? '';
+const room = getRoomByCode(code);
+
+if (!room) {
+  Astro.response.status = 404;
+}
+
+const leaderboard = room ? getRoomLeaderboard(room.code, 10) : [];
+const bestRun = leaderboard[0] ?? null;
+const modeLabel = room?.game_mode === 'full_1000' ? 'Maratón 1000' : 'Sprint 300';
+
+const ogTitle = room
+  ? bestRun
+    ? `¡Supera el récord de ${formatSpeedrunTime(bestRun.time_ms)} en la sala ${room.name}!`
+    : `Sala ${room.name} (${modeLabel}) — One Percent (1%)`
+  : 'Sala no encontrada — One Percent (1%)';
+
+const ogDescription = room
+  ? bestRun
+    ? `${bestRun.player_name} lidera la sala ${room.name} (${modeLabel}). Entra con el mismo seed y supera su tiempo.`
+    : `Compite en ${modeLabel} con semilla ${room.fixed_seed ? 'compartida' : 'libre'} en la sala ${room.name}.`
+  : 'Esta sala privada no existe o el código es incorrecto.';
+
+const initialSeed = room
+  ? room.fixed_seed
+    ? room.seed
+    : Math.floor(Math.random() * 900000) + 100000
+  : 1;
+---
+
+<BaseLayout
+  title={room ? `${room.name} (${room.code}) — One Percent (1%)` : 'Sala no encontrada — One Percent'}
+  description={ogDescription}
+  ogTitle={ogTitle}
+  ogDescription={ogDescription}
+  noScrollMobile={Boolean(room)}
+>
+  {room ? (
+    <div class="flex h-dvh flex-col overflow-hidden">
+      <RoomHeader
+        code={room.code}
+        name={room.name}
+        gameMode={room.game_mode}
+        seed={room.seed}
+        fixedSeed={Boolean(room.fixed_seed)}
+        bestRun={bestRun ? { playerName: bestRun.player_name, timeMs: bestRun.time_ms } : null}
+      />
+      <GameIsland
+        initialMode={room.game_mode}
+        initialSeed={initialSeed}
+        fixedSeed={Boolean(room.fixed_seed)}
+        roomCode={room.code}
+        roomName={room.name}
+        roomBestRun={bestRun ? { playerName: bestRun.player_name, timeMs: bestRun.time_ms } : null}
+      />
+    </div>
+  ) : (
+    <main class="flex min-h-dvh flex-col items-center justify-center gap-4 p-6 text-center">
+      <h1 class="font-mono text-2xl font-black text-rose-400">Sala "{code}" no encontrada</h1>
+      <p class="max-w-md text-sm text-slate-400">
+        Verifica el código compartido o crea una sala nueva para retar a tus amigos.
+      </p>
+      <div class="flex gap-3">
+        <a href="/" class="rounded-lg bg-cyan-400 px-4 py-2 text-sm font-bold text-slate-950 hover:bg-cyan-300">
+          Volver al Juego
+        </a>
+        <a href="/leaderboard" class="rounded-lg border border-slate-700 bg-slate-900 px-4 py-2 text-sm font-semibold text-white hover:border-slate-500">
+          Ver Salas y Ranking
+        </a>
+      </div>
+    </main>
+  )}
+</BaseLayout>

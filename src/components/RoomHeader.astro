@@ -1,0 +1,80 @@
+---
+import { formatSpeedrunTime } from '../engine/formatters';
+import type { GameMode } from '../engine/types';
+
+interface Props {
+  code: string;
+  name: string;
+  gameMode: GameMode;
+  seed: number;
+  fixedSeed: boolean;
+  bestRun?: {
+    playerName: string;
+    timeMs: number;
+  } | null;
+}
+
+const { code, name, gameMode, seed, fixedSeed, bestRun } = Astro.props;
+const modeLabel = gameMode === 'sprint_300' ? 'Sprint 300' : 'Maratón 1000';
+const shareUrl = `${Astro.url.origin}/r/${code}`;
+---
+
+<header class="flex flex-wrap items-center justify-between gap-2 border-b border-cyan-500/20 bg-slate-950/90 px-3 py-2 text-xs backdrop-blur lg:px-6">
+  <div class="flex flex-wrap items-center gap-2">
+    <a href="/" class="rounded bg-slate-800 px-2 py-1 font-mono font-bold text-cyan-300 hover:bg-slate-700">
+      1%
+    </a>
+    <span class="font-semibold text-white">Sala: {name}</span>
+    <span class="rounded border border-cyan-500/30 bg-cyan-500/10 px-2 py-0.5 font-mono text-[11px] text-cyan-300">
+      {code}
+    </span>
+    <span class="rounded bg-slate-800 px-2 py-0.5 text-[11px] text-slate-300">
+      {modeLabel} · {fixedSeed ? `Semilla Fija #${seed}` : 'Semilla Libre'}
+    </span>
+  </div>
+
+  <div class="flex items-center gap-3">
+    {bestRun ? (
+      <span class="font-mono text-amber-300" data-room-best-banner>
+        Récord a batir: <strong class="text-amber-200">{bestRun.playerName}</strong> — {formatSpeedrunTime(bestRun.timeMs)}
+      </span>
+    ) : (
+      <span class="font-mono text-slate-400" data-room-best-banner>
+        Sin récord aún — ¡sé el primero!
+      </span>
+    )}
+
+    <button
+      type="button"
+      data-copy-room-url={shareUrl}
+      class="cursor-pointer rounded-md border border-cyan-400/40 bg-cyan-500/15 px-2.5 py-1 font-medium text-cyan-200 transition hover:bg-cyan-500/25"
+    >
+      Copiar enlace
+    </button>
+    <a
+      href="/leaderboard"
+      class="rounded-md border border-slate-700 bg-slate-900 px-2.5 py-1 text-slate-200 hover:border-slate-500"
+    >
+      Ranking
+    </a>
+  </div>
+</header>
+
+<script>
+  document.querySelectorAll<HTMLButtonElement>('[data-copy-room-url]').forEach((btn) => {
+    btn.addEventListener('click', async () => {
+      const url = btn.dataset.copyRoomUrl;
+      if (!url) return;
+      try {
+        await navigator.clipboard.writeText(url);
+        const prev = btn.textContent;
+        btn.textContent = '¡Copiado!';
+        setTimeout(() => {
+          btn.textContent = prev;
+        }, 1600);
+      } catch {
+        window.prompt('Copia el enlace de la sala:', url);
+      }
+    });
+  });
+</script>

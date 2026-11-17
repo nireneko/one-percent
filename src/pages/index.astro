@@ -1,9 +1,19 @@
 ---
+import GameIsland from '../components/GameIsland.astro';
+import type { GameMode } from '../engine/types';
 import BaseLayout from '../layouts/BaseLayout.astro';
+
+const modeParam = Astro.url.searchParams.get('mode');
+const initialMode: GameMode = modeParam === 'full_1000' ? 'full_1000' : 'sprint_300';
+const initialSeed = Math.floor(Math.random() * 900000) + 100000;
 ---
 
-<BaseLayout title="One Percent (1%) — Speedrun Incremental">
-  <main class="flex min-h-dvh items-center justify-center p-6">
-    <p class="font-mono text-cyan-400">One Percent (1%) — Inicializando motor...</p>
+<BaseLayout
+  title="One Percent (1%) — Speedrun Incremental Roguelite"
+  description="Destruye el Cubo Final con incrementos del 1%, desbordamiento de críticos, armas, poderes pasivos y salas competitivas entre amigos."
+  noScrollMobile={true}
+>
+  <main class="flex h-dvh flex-col overflow-hidden">
+    <GameIsland initialMode={initialMode} initialSeed={initialSeed} />
   </main>
 </BaseLayout>
