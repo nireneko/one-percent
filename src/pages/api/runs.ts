@@ -11,7 +11,7 @@ function json(data: unknown, status = 200): Response {
 
 export const GET: APIRoute = async ({ url }) => {
   const modeParam = url.searchParams.get('mode') === 'full_1000' ? 'full_1000' : 'sprint_300';
-  const runs = getGlobalLeaderboard(modeParam as GameMode, 50);
+  const runs = await getGlobalLeaderboard(modeParam as GameMode, 50);
   return json({ mode: modeParam, runs });
 };
 
@@ -23,7 +23,7 @@ export const POST: APIRoute = async ({ request }) => {
     return json({ error: 'JSON inválido' }, 400);
   }
 
-  const result = submitVerifiedRun(body);
+  const result = await submitVerifiedRun(body);
   if (!result.ok) {
     return json({ error: result.error ?? 'Partida rechazada' }, result.status);
   }

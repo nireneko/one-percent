@@ -9,7 +9,8 @@ export const GET: APIRoute = async ({ url }) => {
   const mode: GameMode = modeParam === 'full_1000' ? 'full_1000' : 'sprint_300';
   const seed = Number.isInteger(seedParam) && seedParam > 0 ? seedParam : 1;
 
-  const token = createRunToken({ mode, seed, issuedAt: Date.now() }, getServerSecret());
+  const secret = await getServerSecret();
+  const token = createRunToken({ mode, seed, issuedAt: Date.now() }, secret);
   return new Response(JSON.stringify({ token, mode, seed }), {
     status: 200,
     headers: { 'Content-Type': 'application/json' },

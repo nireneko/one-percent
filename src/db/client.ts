@@ -1,46 +1,62 @@
-import fs from 'node:fs';
-import path from 'node:path';
-import Database from 'better-sqlite3';
-import schemaSql from './schema.sql?raw';
-
-let dbInstance: Database.Database | null = null;
-let currentDbPath: string | null = null;
-
-function resolveDbPath(): string {
-  return process.env.ONE_PERCENT_DB_PATH || path.resolve(process.cwd(), 'data', 'onepercent.db');
+export interface D1PreparedStatementLike {
+  bind(...values: unknown[]): D1PreparedStatementLike;
+  first<T = Record<string, unknown>>(colName?: string): Promise<T | null>;
+  all<T = Record<string, unknown>>(): Promise<{ results: T[] }>;
+  run(): Promise<{ meta: { last_row_id?: number; changes?: number } }>;
 }
 
-export function getDb(): Database.Database {
-  const targetPath = resolveDbPath();
-  if (dbInstance && currentDbPath === targetPath) {
-    return dbInstance;
-  }
-
-  if (dbInstance) {
-    dbInstance.close();
-    dbInstance = null;
-  }
-
-  fs.mkdirSync(path.dirname(targetPath), { recursive: true });
-  const db = new Database(targetPath);
-  db.pragma('journal_mode = WAL');
-  db.pragma('synchronous = NORMAL');
-  db.pragma('foreign_keys = ON');
-  db.exec(schemaSql);
-
-  dbInstance = db;
-  currentDbPath = targetPath;
-  return db;
+export interface D1DatabaseLike {
+  prepare(query: string): D1PreparedStatementLike;
 }
 
-export function closeDb(): void {
-  if (dbInstance) {
-    dbInstance.close();
-    dbInstance = null;
-    currentDbPath = null;
-  }
+let overrideDb: D1DatabaseLike | null = null;
+
+export function setDbOverride(db: D1DatabaseLike | null): void {
+  overrideDb = db;
 }
 
-export function getServerSecret(): string {
-  return process.env.ONE_PERCENT_SECRET || 'one-percent-dev-secret-local';
+export async function getDb(dbOverride?: D1DatabaseLike): Promise<D1DatabaseLike> {
+  if (dbOverride) {
+    return dbOverride;
+  }
+  if (overrideDb) {
+    return overrideDb;
+  }
+
+  try {
+    const cf = (await import('cloudflare:workers')) as {
+      env?: { one_percent_db?: D1DatabaseLike; DB?: D1DatabaseLike };
+    };
+    const binding = cf.env?.one_percent_db ?? cf.env?.DB;
+    if (binding) {
+      return binding;
+    }
+  } catch {
+    // Not running inside Cloudflare Workers runtime.
+  }
+
+  throw new Error('D1 database binding "one_percent_db" is not configured');
+}
+
+export async function getServerSecret(secretOverride?: string): Promise<string> {
+  if (secretOverride) {
+    return secretOverride;
+  }
+
+  if (typeof process !== 'undefined' && process.env?.ONE_PERCENT_SECRET) {
+    return process.env.ONE_PERCENT_SECRET;
+  }
+
+  try {
+    const cf = (await import('cloudflare:workers')) as {
+      env?: { ONE_PERCENT_SECRET?: string };
+    };
+    if (cf.env?.ONE_PERCENT_SECRET) {
+      return cf.env.ONE_PERCENT_SECRET;
+    }
+  } catch {
+    // Not running inside Cloudflare Workers runtime.
+  }
+
+  return 'one-percent-dev-secret-local';
 }

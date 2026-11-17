@@ -6,13 +6,13 @@ import { formatSpeedrunTime } from '../../engine/formatters';
 import BaseLayout from '../../layouts/BaseLayout.astro';
 
 const code = Astro.params.code ?? '';
-const room = getRoomByCode(code);
+const room = await getRoomByCode(code);
 
 if (!room) {
   Astro.response.status = 404;
 }
 
-const leaderboard = room ? getRoomLeaderboard(room.code, 10) : [];
+const leaderboard = room ? await getRoomLeaderboard(room.code, 10) : [];
 const bestRun = leaderboard[0] ?? null;
 const modeLabel = room?.game_mode === 'full_1000' ? 'Maratón 1000' : 'Sprint 300';
 

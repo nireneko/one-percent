@@ -10,10 +10,10 @@ const activeTab: GameMode =
   Astro.url.searchParams.get('mode') === 'full_1000' ? 'full_1000' : 'sprint_300';
 const roomQuery = Astro.url.searchParams.get('q') ?? '';
 
-const sprintRuns = getGlobalLeaderboard('sprint_300', 50);
-const marathonRuns = getGlobalLeaderboard('full_1000', 50);
+const sprintRuns = await getGlobalLeaderboard('sprint_300', 50);
+const marathonRuns = await getGlobalLeaderboard('full_1000', 50);
 const activeRuns = activeTab === 'full_1000' ? marathonRuns : sprintRuns;
-const matchingRooms = searchRooms(roomQuery, 18);
+const matchingRooms = await searchRooms(roomQuery, 18);
 ---
 
 <BaseLayout

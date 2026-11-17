@@ -12,16 +12,16 @@ function json(data: unknown, status = 200): Response {
 export const GET: APIRoute = async ({ url }) => {
   const code = url.searchParams.get('code');
   if (code) {
-    const room = getRoomByCode(code);
+    const room = await getRoomByCode(code);
     if (!room) {
       return json({ error: 'Sala no encontrada' }, 404);
     }
-    const leaderboard = getRoomLeaderboard(room.code);
+    const leaderboard = await getRoomLeaderboard(room.code);
     return json({ room, leaderboard });
   }
 
   const query = url.searchParams.get('q') ?? '';
-  const rooms = searchRooms(query, 25);
+  const rooms = await searchRooms(query, 25);
   return json({ rooms });
 };
 
@@ -45,7 +45,7 @@ export const POST: APIRoute = async ({ request }) => {
   }
 
   try {
-    const room = createRoom({ name, gameMode, fixedSeed });
+    const room = await createRoom({ name, gameMode, fixedSeed });
     return json({ room, sharePath: `/r/${room.code}` }, 201);
   } catch (err) {
     return json(

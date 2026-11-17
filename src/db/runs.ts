@@ -1,6 +1,6 @@
 import { validateRunSubmission } from '../engine/RunVerifier';
 import type { GameMode, RunSubmissionInput } from '../engine/types';
-import { getDb, getServerSecret } from './client';
+import { getDb, getServerSecret, type D1DatabaseLike } from './client';
 import { getRoomByCode, type RunRow } from './rooms';
 
 export interface SubmitRunResult {
@@ -11,13 +11,15 @@ export interface SubmitRunResult {
   error?: string;
 }
 
-export function submitVerifiedRun(
+export async function submitVerifiedRun(
   input: RunSubmissionInput,
-  secretOverride?: string
-): SubmitRunResult {
+  secretOverride?: string,
+  dbOverride?: D1DatabaseLike
+): Promise<SubmitRunResult> {
+  const db = await getDb(dbOverride);
   const roomCode = input.roomCode ? input.roomCode.trim().toUpperCase() : null;
   if (roomCode) {
-    const room = getRoomByCode(roomCode);
+    const room = await getRoomByCode(roomCode, db);
     if (!room) {
       return { ok: false, status: 404, error: 'Room not found' };
     }
@@ -26,22 +28,21 @@ export function submitVerifiedRun(
     }
   }
 
-  const secret = secretOverride ?? getServerSecret();
+  const secret = await getServerSecret(secretOverride);
   const verification = validateRunSubmission({ ...input, roomCode }, secret);
   if (!verification.valid || !verification.serverSignature) {
     return { ok: false, status: 400, error: verification.reason ?? 'Invalid run submission' };
   }
 
-  const db = getDb();
   const isOfficialInt = verification.isOfficial ? 1 : 0;
-  const info = db
+  const info = await db
     .prepare(
       `INSERT INTO runs (
         room_code, game_mode, player_name, time_ms, peak_dps,
         prestiges, weapon_used, passives_json, is_official, run_signature
       ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
     )
-    .run(
+    .bind(
       roomCode,
       input.mode,
       input.playerName.trim(),
@@ -52,19 +53,24 @@ export function submitVerifiedRun(
       JSON.stringify(input.passives),
       isOfficialInt,
       verification.serverSignature
-    );
+    )
+    .run();
 
   return {
     ok: true,
     status: 201,
     isOfficial: verification.isOfficial,
-    runId: info.lastInsertRowid,
+    runId: info.meta.last_row_id,
   };
 }
 
-export function getGlobalLeaderboard(gameMode: GameMode, limit = 50): RunRow[] {
-  const db = getDb();
-  return db
+export async function getGlobalLeaderboard(
+  gameMode: GameMode,
+  limit = 50,
+  dbOverride?: D1DatabaseLike
+): Promise<RunRow[]> {
+  const db = await getDb(dbOverride);
+  const { results } = await db
     .prepare(
       `SELECT id, room_code, game_mode, player_name, time_ms, peak_dps, prestiges, weapon_used, passives_json, is_official, run_signature, created_at
        FROM runs
@@ -72,5 +78,7 @@ export function getGlobalLeaderboard(gameMode: GameMode, limit = 50): RunRow[] {
        ORDER BY time_ms ASC
        LIMIT ?`
     )
-    .all(gameMode, limit) as RunRow[];
+    .bind(gameMode, limit)
+    .all<RunRow>();
+  return results;
 }

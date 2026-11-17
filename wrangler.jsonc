@@ -1,0 +1,20 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "one-percent",
+  "compatibility_date": "2026-11-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "routes": [
+    {
+      "pattern": "one.nireneko.com",
+      "custom_domain": true
+    }
+  ],
+  "d1_databases": [
+    {
+      "binding": "one_percent_db",
+      "database_name": "one-percent-db",
+      "database_id": "84f5db66-94ca-412d-b550-35f3b6c9c17b",
+      "migrations_dir": "migrations"
+    }
+  ]
+}
