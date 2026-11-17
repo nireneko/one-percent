@@ -185,10 +185,10 @@ const roomRecordText = roomBestRun
           ></div>
         </div>
 
-        <div class="flex flex-wrap items-center justify-between gap-1">
-          <div class="flex flex-wrap gap-1" data-ui-passive-badges></div>
+        <div class="flex min-h-[22px] items-center justify-between gap-1 overflow-x-auto">
+          <div class="flex shrink-0 items-center gap-1" data-ui-passive-badges></div>
           <!-- Mobile Active Weapon + Newly Unlocked Alert Pill -->
-          <div class="flex items-center gap-1.5 lg:hidden">
+          <div class="flex shrink-0 items-center gap-1.5 lg:hidden">
             <span class="font-mono text-[11px] text-slate-300">
               Arma: <strong class="text-cyan-300" data-ui-weapon-active-mobile>Pistola Táctica</strong>
             </span>
@@ -271,70 +271,60 @@ const roomRecordText = roomBestRun
       aria-label="Panel de mando: monedas, tiempo, DPS, prestigio, mejoras y poderes pasivos"
       class="flex min-h-0 flex-1 flex-col bg-slate-950/95 lg:rounded-xl lg:border lg:border-slate-800/90"
     >
-      <!-- Unified Wallet (Coins) + Fixed-Slot Timer/DPS + Single Prestige CTA Header -->
-      <div class="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-slate-800/90 bg-slate-900/70 px-3 py-1.5">
-        <div class="flex flex-wrap items-center gap-2">
-          <div class="flex items-center gap-1.5 rounded-lg border border-amber-400/50 bg-amber-500/15 px-2.5 py-1 font-mono tabular-nums">
-            <span class="text-sm text-amber-300" aria-hidden="true">◈</span>
-            <span class="text-sm font-black text-amber-200 lg:text-base" data-ui-coins>0</span>
-            <span class="text-[10px] font-semibold text-amber-100 uppercase">Monedas</span>
-          </div>
-
-          <!-- Fixed-Width Timer Box (Anchored on the left of DPS so DPS growth never shifts the timer) -->
-          <div class="flex min-w-[98px] items-center justify-center gap-1 rounded-lg border border-slate-700 bg-slate-950/90 px-2.5 py-1 font-mono tabular-nums">
-            <span class="text-[11px] text-slate-300" aria-hidden="true">⏱</span>
-            <span class="text-xs font-black text-white sm:text-sm tabular-nums" data-ui-timer>
-              00:00.00
-            </span>
-          </div>
-
-          <!-- DPS + Peak DPS Box (Placed to the right of the Timer so changing digits never push the Timer) -->
-          <div class="flex items-center gap-1.5 rounded-lg border border-cyan-500/35 bg-cyan-950/40 px-2.5 py-1 font-mono text-xs tabular-nums">
-            <span class="font-extrabold text-cyan-300" data-ui-dps>0 DPS</span>
-            <span class="text-slate-300">·</span>
-            <span class="text-[11px] text-amber-300">
-              Pico <strong data-ui-peak-dps>0</strong>
-            </span>
-          </div>
+      <!-- Fixed-Height Telemetry & Prestige Header (Never wraps, so upgrades/passives below never shift vertically) -->
+      <div
+        data-command-telemetry-header
+        class="grid h-[50px] shrink-0 grid-cols-[minmax(0,1fr)_auto_auto_auto] items-center gap-1.5 border-b border-slate-800/90 bg-slate-900/70 px-2.5"
+      >
+        <!-- Slot 1: Wallet (Coins) — flexible with truncate, never forces a second line -->
+        <div class="flex h-8 min-w-0 items-center gap-1.5 rounded-lg border border-amber-400/50 bg-amber-500/15 px-2.5 font-mono tabular-nums">
+          <span class="shrink-0 text-xs text-amber-300" aria-hidden="true">◈</span>
+          <span class="truncate text-sm font-black text-amber-200 lg:text-base" data-ui-coins>0</span>
+          <span class="hidden shrink-0 text-[10px] font-semibold text-amber-100 uppercase 2xl:inline">Monedas</span>
         </div>
 
-        <div class="flex items-center gap-2.5">
-          <div class="hidden font-mono text-[10px] leading-tight text-slate-300 xl:block">
-            <div>
-              Prestigios: <strong class="text-fuchsia-300 tabular-nums" data-ui-prestiges>0</strong>
-            </div>
-            <div>
-              Overclock: <strong class="text-emerald-300 tabular-nums" data-ui-overclock-mult>1.00x</strong>
-            </div>
-          </div>
-
-          <!-- Single Prestige Button across the entire interface -->
-          <button
-            type="button"
-            data-prestige-btn
-            disabled
-            class="inline-flex min-h-8 cursor-pointer items-center gap-1.5 rounded-lg border border-fuchsia-400/80 bg-fuchsia-950/80 px-2.5 py-1 font-mono text-xs font-extrabold text-fuchsia-100 shadow-sm transition hover:bg-fuchsia-900/80 disabled:cursor-not-allowed disabled:border-slate-700 disabled:bg-slate-900 disabled:text-slate-300"
-          >
-            <span>⚡ Prestigio</span>
-            <span
-              data-ui-prestige-gain
-              class="rounded bg-fuchsia-500/30 px-1.5 py-0.5 text-[10px] font-bold text-fuchsia-100"
-            >
-              Req. Nv.20
-            </span>
-          </button>
-        </div>
-      </div>
-
-      <!-- Bulk Purchase Selector Bar + Compact Overclock Stats -->
-      <div class="flex shrink-0 items-center justify-between gap-2 border-b border-slate-800/80 px-3 py-1">
-        <div class="flex items-center gap-2 font-mono text-[11px]">
-          <span class="font-bold tracking-wider text-slate-300 uppercase">Lote</span>
-          <span class="text-slate-300 xl:hidden">
-            · Prest: <strong class="text-fuchsia-300 tabular-nums" data-ui-prestiges-compact>0</strong> · OC: <strong class="text-emerald-300 tabular-nums" data-ui-overclock-compact>1.00x</strong>
+        <!-- Slot 2: Fixed-Width Timer Box (Static width so neither Coins nor DPS ever moves it) -->
+        <div class="flex h-8 w-[92px] shrink-0 items-center justify-center gap-1 rounded-lg border border-slate-700 bg-slate-950/90 px-2 font-mono tabular-nums">
+          <span class="text-[11px] text-slate-300" aria-hidden="true">⏱</span>
+          <span class="text-xs font-black text-white tabular-nums" data-ui-timer>
+            00:00.00
           </span>
         </div>
-        <div class="grid grid-cols-4 gap-1" role="group" aria-label="Cantidad de compra en lote">
+
+        <!-- Slot 3: Fixed-Width DPS + Peak DPS Box (Grows internally without shifting row height or neighbors) -->
+        <div class="flex h-8 w-[124px] shrink-0 flex-col justify-center rounded-lg border border-cyan-500/35 bg-cyan-950/40 px-2 font-mono leading-none tabular-nums sm:w-[138px]">
+          <div class="truncate text-[11px] font-extrabold text-cyan-300" data-ui-dps>0 DPS</div>
+          <div class="mt-0.5 truncate text-[10px] text-amber-300">
+            Pico <strong data-ui-peak-dps>0</strong>
+          </div>
+        </div>
+
+        <!-- Slot 4: Single Prestige Button across the entire interface -->
+        <button
+          type="button"
+          data-prestige-btn
+          disabled
+          class="inline-flex h-8 shrink-0 cursor-pointer items-center gap-1.5 rounded-lg border border-fuchsia-400/80 bg-fuchsia-950/80 px-2.5 font-mono text-xs font-extrabold text-fuchsia-100 shadow-sm transition hover:bg-fuchsia-900/80 disabled:cursor-not-allowed disabled:border-slate-700 disabled:bg-slate-900 disabled:text-slate-300"
+        >
+          <span>⚡ Prestigio</span>
+          <span
+            data-ui-prestige-gain
+            class="rounded bg-fuchsia-500/30 px-1.5 py-0.5 text-[10px] font-bold text-fuchsia-100 tabular-nums"
+          >
+            Req. Nv.20
+          </span>
+        </button>
+      </div>
+
+      <!-- Fixed-Height Bulk Purchase Selector Bar + Overclock Stats (Never wraps) -->
+      <div class="flex h-[38px] shrink-0 items-center justify-between gap-2 border-b border-slate-800/80 px-2.5">
+        <div class="flex min-w-0 items-center gap-1.5 truncate font-mono text-[11px]">
+          <span class="font-bold tracking-wider text-slate-300 uppercase">Lote</span>
+          <span class="truncate text-slate-300">
+            · Prest: <strong class="text-fuchsia-300 tabular-nums" data-ui-prestiges>0</strong> · OC: <strong class="text-emerald-300 tabular-nums" data-ui-overclock-mult>1.00x</strong>
+          </span>
+        </div>
+        <div class="grid shrink-0 grid-cols-4 gap-1" role="group" aria-label="Cantidad de compra en lote">
           <button
             type="button"
             data-bulk="1"
@@ -1258,12 +1248,8 @@ const roomRecordText = roomBestRun
 
       const prestigesEl = root!.querySelector('[data-ui-prestiges]');
       if (prestigesEl) prestigesEl.textContent = String(snap.prestiges);
-      const prestigesCompactEl = root!.querySelector('[data-ui-prestiges-compact]');
-      if (prestigesCompactEl) prestigesCompactEl.textContent = String(snap.prestiges);
       const multEl = root!.querySelector('[data-ui-overclock-mult]');
       if (multEl) multEl.textContent = `${snap.prestigeMultiplier.toFixed(2)}x`;
-      const multCompactEl = root!.querySelector('[data-ui-overclock-compact]');
-      if (multCompactEl) multCompactEl.textContent = `${snap.prestigeMultiplier.toFixed(2)}x`;
 
       const activeWeaponName = getWeaponById(snap.equippedWeapon).name;
       const weaponActive = root!.querySelector('[data-ui-weapon-active]');

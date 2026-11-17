@@ -68,5 +68,7 @@ describe('WCAG 2.2 AA & Focus Cockpit structural guarantees', () => {
     expect(rightPanelIndex).toBeGreaterThan(0);
     expect(timerIndex).toBeGreaterThan(rightPanelIndex);
     expect(dpsIndex).toBeGreaterThan(rightPanelIndex);
+    expect(island).toContain('data-command-telemetry-header');
+    expect(island).not.toMatch(/<div[^>]*data-command-telemetry-header[^>]*flex-wrap/);
   });
 });
