@@ -44,6 +44,7 @@ export class CanvasRenderer {
   private cubeShake = 0;
   private cubePulse = 0;
   private angle = 0;
+  private reducedMotion = false;
 
   constructor(canvas: HTMLCanvasElement) {
     this.canvas = canvas;
@@ -52,10 +53,27 @@ export class CanvasRenderer {
       throw new Error('Canvas 2D context unavailable');
     }
     this.ctx = context;
+    if (typeof window !== 'undefined' && typeof window.matchMedia === 'function') {
+      const mql = window.matchMedia('(prefers-reduced-motion: reduce)');
+      this.reducedMotion = mql.matches;
+      mql.addEventListener?.('change', (ev) => {
+        this.setReducedMotion(ev.matches);
+      });
+    }
     this.resize();
     this.resizeObserver = new ResizeObserver(() => this.resize());
     if (canvas.parentElement) {
       this.resizeObserver.observe(canvas.parentElement);
+    }
+  }
+
+  public setReducedMotion(reduced: boolean): void {
+    this.reducedMotion = reduced;
+    if (reduced) {
+      this.cubeShake = 0;
+      this.cubePulse = 0;
+      this.flashes = [];
+      this.particles = [];
     }
   }
 
@@ -80,16 +98,18 @@ export class CanvasRenderer {
 
     for (const ev of events) {
       if (ev.type === 'hit') {
-        this.cubeShake = Math.min(10, this.cubeShake + (ev.critTier >= 2 ? 4.5 : 2));
-        this.cubePulse = 1;
+        if (!this.reducedMotion) {
+          this.cubeShake = Math.min(10, this.cubeShake + (ev.critTier >= 2 ? 4.5 : 2));
+          this.cubePulse = 1;
+        }
 
-        if (this.floatingTexts.length < 45) {
+        if (this.floatingTexts.length < (this.reducedMotion ? 16 : 45)) {
           const prefix = ev.critTier >= 2 ? '!' : '';
           this.floatingTexts.push({
-            x: cx + ev.xOffset,
-            y: cy - 20 + ev.yOffset,
-            vx: (Math.random() - 0.5) * 32,
-            vy: -52 - ev.critTier * 14,
+            x: cx + (this.reducedMotion ? 0 : ev.xOffset),
+            y: cy - 20 + (this.reducedMotion ? 0 : ev.yOffset),
+            vx: this.reducedMotion ? 0 : (Math.random() - 0.5) * 32,
+            vy: this.reducedMotion ? -24 : -52 - ev.critTier * 14,
             text: `${prefix}${formatCompactNumber(ev.damage)}`,
             color: ev.color,
             size: Math.min(22, 12 + ev.critTier * 2.5),
@@ -98,36 +118,40 @@ export class CanvasRenderer {
           });
         }
 
-        const particleCount = ev.coinsDropped > 0 ? 3 : 1;
-        for (let i = 0; i < particleCount && this.particles.length < 90; i++) {
-          const angle = Math.random() * Math.PI * 2;
-          const speed = 55 + Math.random() * 110;
-          this.particles.push({
-            x: cx + (Math.random() - 0.5) * 28,
-            y: cy + (Math.random() - 0.5) * 28,
-            vx: Math.cos(angle) * speed,
-            vy: Math.sin(angle) * speed,
-            color: i === 0 && ev.coinsDropped > 0 ? '#ffd700' : ev.color,
-            radius: i === 0 && ev.coinsDropped > 0 ? 3.2 : 2,
-            life: 0.45,
-            maxLife: 0.45,
-          });
+        if (!this.reducedMotion) {
+          const particleCount = ev.coinsDropped > 0 ? 3 : 1;
+          for (let i = 0; i < particleCount && this.particles.length < 90; i++) {
+            const angle = Math.random() * Math.PI * 2;
+            const speed = 55 + Math.random() * 110;
+            this.particles.push({
+              x: cx + (Math.random() - 0.5) * 28,
+              y: cy + (Math.random() - 0.5) * 28,
+              vx: Math.cos(angle) * speed,
+              vy: Math.sin(angle) * speed,
+              color: i === 0 && ev.coinsDropped > 0 ? '#ffd700' : ev.color,
+              radius: i === 0 && ev.coinsDropped > 0 ? 3.2 : 2,
+              life: 0.45,
+              maxLife: 0.45,
+            });
+          }
         }
       } else if (ev.type === 'level_up') {
-        for (let i = 0; i < 14 && this.particles.length < 110; i++) {
-          const angle = (Math.PI * 2 * i) / 14;
-          this.particles.push({
-            x: cx,
-            y: cy,
-            vx: Math.cos(angle) * 140,
-            vy: Math.sin(angle) * 140,
-            color: '#00f0ff',
-            radius: 3.5,
-            life: 0.55,
-            maxLife: 0.55,
-          });
+        if (!this.reducedMotion) {
+          for (let i = 0; i < 14 && this.particles.length < 110; i++) {
+            const angle = (Math.PI * 2 * i) / 14;
+            this.particles.push({
+              x: cx,
+              y: cy,
+              vx: Math.cos(angle) * 140,
+              vy: Math.sin(angle) * 140,
+              color: '#00f0ff',
+              radius: 3.5,
+              life: 0.55,
+              maxLife: 0.55,
+            });
+          }
         }
-      } else if (ev.type !== 'geode_shatter') {
+      } else if (ev.type !== 'geode_shatter' && !this.reducedMotion) {
         this.flashes.push({ type: ev.type, life: 0.35, maxLife: 0.35 });
       }
     }
@@ -140,9 +164,15 @@ export class CanvasRenderer {
     const cx = w / 2;
     const cy = h / 2;
 
-    this.angle += dtSeconds * (snapshot.isFinalBoss ? 1.2 : 0.55);
-    this.cubeShake = Math.max(0, this.cubeShake - dtSeconds * 28);
-    this.cubePulse = Math.max(0, this.cubePulse - dtSeconds * 4.5);
+    if (!this.reducedMotion) {
+      this.angle += dtSeconds * (snapshot.isFinalBoss ? 1.2 : 0.55);
+      this.cubeShake = Math.max(0, this.cubeShake - dtSeconds * 28);
+      this.cubePulse = Math.max(0, this.cubePulse - dtSeconds * 4.5);
+    } else {
+      this.angle = 0;
+      this.cubeShake = 0;
+      this.cubePulse = 0;
+    }
 
     ctx.clearRect(0, 0, w, h);
 
