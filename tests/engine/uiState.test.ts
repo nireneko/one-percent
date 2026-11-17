@@ -32,11 +32,11 @@ describe('uiState helpers', () => {
   });
 
   it('builds passive DOM signature from owned IDs only, ignoring coin/level ticks', () => {
-    const sigA = buildPassivesDomSignature([{ id: 'static_arc', level: 1 }]);
-    const sigB = buildPassivesDomSignature([{ id: 'static_arc', level: 9 }]);
+    const sigA = buildPassivesDomSignature([{ id: 'lightning', level: 1 }]);
+    const sigB = buildPassivesDomSignature([{ id: 'lightning', level: 9 }]);
     const sigC = buildPassivesDomSignature([
-      { id: 'static_arc', level: 9 },
-      { id: 'critical_echo', level: 1 },
+      { id: 'lightning', level: 9 },
+      { id: 'echo', level: 1 },
     ]);
     expect(sigA).toBe(sigB);
     expect(sigA).not.toBe(sigC);

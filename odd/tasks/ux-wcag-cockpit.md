@@ -1,0 +1,31 @@
+# One Percent — Focus Cockpit UX & WCAG 2.2 AA (ODD Feature Spec)
+Branch: feat/ux-wcag-cockpit | Delivery: ask-on-risk | Runner: npm test -- --run
+
+## Specs
+
+- **S1 (User Request Verbatim — UX & WCAG 2.2 AA):** "Revisa la interfaz del juego y trata de que la UX sea buena y cumpla con estandares de accesibilidad "wcag 2.2 aa"."
+- **S2 (User Request Verbatim — Focus Zone & Weapon/DPS/Coins Visibility):** "Busco una mejor experiencia de usuario, jugando me he dado cuenta que me centro principalmente en el area roja, de modo que el resto se ignora y me olvido de que hay distintas armas y revisar el DPS o las monedas conseguidas."
+- **S3 (User Choice Verbatim — Architecture Selection):** "Me gusta la opción A." / "La opcion A1" / "lo apruebo, implementalo" — Implement Option A1 (Two-Zone Focus Cockpit):
+  - Eliminate the left sidebar column; organize desktop into 2 zones (`Combat Arena` + `Right Command Panel`).
+  - Place Cube Level, Speedrun Timer (`00:00.00`), Current DPS, Peak DPS, and accessible `role="progressbar"` HP bar directly above the cube in the Combat Arena.
+  - Place a 5-slot Weapon Arsenal Hotbar (`[1]`–`[5]`) at the bottom of the Combat Arena (plus mobile Arsenal tab & unlock badge), with Newly Unlocked amber alert state (`★ NUEVA`) and `aria-live="polite"` announcement when crossing unlock levels (`35/80/140/210` in `sprint_300` or `60/160/320/550` in `full_1000`).
+  - Place a unified Wallet (`◈ Coins`) + Single Prestige CTA (`⚡ Prestigio [P]`, Overclock multiplier, prestige count) header at the top of the Right Command Panel (replacing the 3 duplicate Prestige buttons), followed by Bulk selector (`x1`, `x10`, `x25`, `MAX`), Base/Meta Upgrades with current → next stat preview, and simultaneously visible Passive Powers below on desktop (tabbed on mobile).
+  - Add top utility bar controls: inline Nickname input accessible on mobile & desktop, Seed badge, mid-run `↺ Reiniciar [R]` button, mode switches, `+ Sala`, and `Top` link visible on mobile & desktop.
+- **S4 (WCAG 2.2 AA Technical Requirements):**
+  - Remove `maximum-scale=1.0, user-scalable=no` from `src/layouts/BaseLayout.astro` (WCAG 1.4.4).
+  - Ensure ≥ 4.5:1 text contrast across all UI states, replacing `disabled:opacity-45`/`disabled:opacity-50` and low-contrast `text-slate-500` copy with accessible high-contrast tokens (`text-slate-300`/`text-slate-400`/`text-amber-200`) (WCAG 1.4.3).
+  - Provide visible `:focus-visible` outlines globally, keyboard-focusable `<canvas>` with sustained `Space`/`Enter` hold (`setHoldingCube(true/false)`), and stable DOM updates in `GameIsland.astro` that do not overwrite `innerHTML` on 20Hz coin ticks (WCAG 2.1.1, 2.4.7, 2.4.11).
+  - Implement accessible modal dialogs (`role="dialog"`, `aria-modal="true"`, `aria-labelledby`, focus trap, initial focus, `Escape` close, focus restoration) and a `280ms` input guard on the Passive Draft modal; ensure all interactive targets are ≥ 24×24 CSS px; add `<main>` landmark on `src/pages/r/[code].astro`, search label and `aria-current="page"` on `src/pages/leaderboard.astro`, and `prefers-reduced-motion: reduce` support in `src/styles/global.css` and `src/engine/CanvasRenderer.ts`.
+
+## Tasks
+
+- [x] **T1** (S2, S3, S4) | Route: inline | Commit: `e4fdae4` | Risk: none (Medium: writer self-verification) | UI state helpers (`src/engine/uiState.ts`) + `CanvasRenderer.ts` reduced-motion support + unit tests (`tests/engine/uiState.test.ts` RED→GREEN 5/5)
+- [x] **T2** (S1, S4) | Route: inline | Commit: `35865b7` | Risk: none (Medium: writer self-verification) | Global WCAG 2.2 AA foundations in `BaseLayout.astro`, `global.css`, `RoomHeader.astro`, `r/[code].astro`, and `leaderboard.astro` + accessibility verification tests (`tests/ui/wcag-cockpit.test.ts` RED→GREEN 4/4)
+- [x] **T3** (S1, S2, S3, S4) | Route: inline | Commit: pending | Risk: none (Medium: writer self-verification) | Refactor `GameIsland.astro` to Option A1 Two-Zone Focus Cockpit with stable DOM updates, weapon unlock alerts, single Prestige/Wallet header, keyboard hold, modal focus management, and 280ms draft guard + full test & build verification (`npm test -- --run` 45/45, `astro check` 0 errors, `astro build` exit 0)
+
+## Log
+
+- **L1 (2026-11-17):** "Revisa la interfaz del juego y trata de que la UX sea buena y cumpla con estandares de accesibilidad "wcag 2.2 aa"."
+- **L2 (2026-11-17):** "Busco una mejor experiencia de usuario, jugando me he dado cuenta que me centro principalmente en el area roja, de modo que el resto se ignora y me olvido de que hay distintas armas y revisar el DPS o las monedas conseguidas."
+- **L3 (2026-11-17):** "me gusta la opcion del navegador con bocetos interactivos." → "Me gusta la opción A." → "La opcion A1" → "lo apruebo, implementalo".
+- **L4 (2026-11-17):** Implemented T1 (`e4fdae4`), T2 (`35865b7`), and T3; verified `vitest run` (7 files, 45 tests passing), `astro check` (0 errors, 0 warnings), and `astro build` (exit 0). Note: Engram mirror pending because `.engram/config.json` in workspace is missing `project_name`.

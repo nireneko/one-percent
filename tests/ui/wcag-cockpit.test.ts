@@ -31,4 +31,30 @@ describe('WCAG 2.2 AA & Focus Cockpit structural guarantees', () => {
     expect(lb).not.toContain('text-slate-500');
     expect(lb).toContain('lastFocusedTrigger');
   });
+
+  it('implements Option A1 Two-Zone Focus Cockpit with a single prestige button and mid-run restart in GameIsland.astro', () => {
+    const island = read('src/components/GameIsland.astro');
+    expect(island).not.toContain('<aside');
+    expect(island).toContain('data-hud-restart-btn');
+    expect(island).toContain('data-arsenal-hotbar');
+    expect(island).toContain('data-weapon-unlock-live');
+    const prestigeBtnMatches = island.match(/<button[^>]*data-prestige-btn/g) ?? [];
+    expect(prestigeBtnMatches.length).toBe(1);
+  });
+
+  it('enforces WCAG 2.2 AA contrast, keyboard canvas operability, dialog semantics, and stable DOM updates in GameIsland.astro', () => {
+    const island = read('src/components/GameIsland.astro');
+    expect(island).not.toContain('disabled:opacity-45');
+    expect(island).not.toContain('disabled:opacity-50');
+    expect(island).not.toContain('text-slate-500');
+    expect(island).toContain('role="progressbar"');
+    expect(island).toContain('role="tablist"');
+    expect(island).toContain('tabindex="0"');
+    const dialogMatches = island.match(/role="dialog"/g) ?? [];
+    expect(dialogMatches.length).toBe(3);
+    expect(island).toContain('buildPassivesDomSignature');
+    expect(island).toContain('computeNewlyUnlockedWeapons');
+    expect(island).toContain('formatUpgradeStatPreview');
+    expect(island).toContain('isDraftInputGuardActive');
+  });
 });

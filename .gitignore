@@ -8,5 +8,6 @@ data/*.db-shm
 .dev.vars
 .wrangler/
 .engram/
+.superpowers/
 *.Zone.Identifier
 *:Zone.Identifier
