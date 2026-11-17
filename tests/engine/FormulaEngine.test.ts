@@ -2,14 +2,18 @@ import { describe, expect, it } from 'vitest';
 import {
   calculatePrestigeGain,
   getCoinDropProbability,
+  getCoinPurityMultiplier,
   getCoinValue,
   getCritMultiplier,
   getCritProbability,
   getCubeMaxHp,
   getCumulativeHp,
+  getEffectiveBulkCount,
   getMaxAffordableCount,
   getModeTargetLevel,
+  getPrestigeCoinMultiplier,
   getPrestigeMultiplier,
+  getShopDiscountDivisor,
   getUpgradeCost,
   resolveCritTier,
   rollCoinDrops,
@@ -21,34 +25,33 @@ describe('FormulaEngine — 1% Rule & Modes', () => {
     expect(getModeTargetLevel('full_1000')).toBe(1000);
   });
 
-  it('computes cube HP as 20 * 1.01^(n-1) with 3x final boss multiplier', () => {
-    expect(getCubeMaxHp(1, 'sprint_300')).toBeCloseTo(20, 6);
-    expect(getCubeMaxHp(2, 'sprint_300')).toBeCloseTo(20.2, 6);
-    // Level 300 final boss in sprint: 20 * 1.01^299 * 3 (~1175.05)
-    expect(getCubeMaxHp(300, 'sprint_300')).toBeCloseTo(20 * 1.01 ** 299 * 3, 2);
-    // Level 300 in full_1000 is NOT the final boss
-    expect(getCubeMaxHp(300, 'full_1000')).toBeCloseTo(20 * 1.01 ** 299, 2);
-    // Level 1000 final boss in full_1000: 20 * 1.01^999 * 3 (~1,245,156)
-    expect(getCubeMaxHp(1000, 'full_1000')).toBeCloseTo(20 * 1.01 ** 999 * 3, 0);
+  it('computes cube HP as 8 * 1.039^(n-1) with 3x final boss multiplier', () => {
+    expect(getCubeMaxHp(1, 'sprint_300')).toBeCloseTo(8, 6);
+    expect(getCubeMaxHp(2, 'sprint_300')).toBeCloseTo(8 * 1.039, 6);
+    expect(getCubeMaxHp(300, 'sprint_300')).toBeCloseTo(8 * 1.039 ** 299 * 3, 2);
+    expect(getCubeMaxHp(300, 'full_1000')).toBeCloseTo(8 * 1.039 ** 299, 2);
+    expect(getCubeMaxHp(1000, 'full_1000')).toBeCloseTo(8 * 1.039 ** 999 * 3, 0);
   });
 
-  it('matches cumulative HP totals from PRD (~37,576 Sprint and ~41,916,300 Full)', () => {
-    expect(Math.floor(getCumulativeHp('sprint_300'))).toBe(37576);
-    expect(Math.abs(getCumulativeHp('full_1000') - 41916300)).toBeLessThan(20);
+  it('computes cumulative HP totals matching the geometric series', () => {
+    expect(getCumulativeHp('sprint_300')).toBeCloseTo(8 * ((1.039 ** 300 - 1) / 0.039), 2);
+    const expectedFull = 8 * ((1.039 ** 1000 - 1) / 0.039);
+    expect(getCumulativeHp('full_1000') / expectedFull).toBeCloseTo(1, 10);
   });
 });
 
-describe('FormulaEngine — Bulk Upgrade Costs & Shop Discount', () => {
-  it('calculates geometric series cost starting at 10 coins and +1% per level', () => {
+describe('FormulaEngine — Bulk Upgrade Costs, Cap & Shop Discount', () => {
+  it('calculates geometric series cost starting at 10 coins and +3% per level', () => {
     expect(getUpgradeCost(0, 1, 0)).toBeCloseTo(10, 6);
-    expect(getUpgradeCost(1, 1, 0)).toBeCloseTo(10.1, 6);
-    expect(getUpgradeCost(0, 10, 0)).toBeCloseTo(10 * ((1.01 ** 10 - 1) / 0.01), 6);
+    expect(getUpgradeCost(1, 1, 0)).toBeCloseTo(10 * 1.03, 6);
+    expect(getUpgradeCost(0, 10, 0)).toBeCloseTo(10 * ((1.03 ** 10 - 1) / 0.03), 6);
   });
 
-  it('applies shop discount divisor 1.01^d', () => {
+  it('applies shop discount divisor 1.005^d without cancelling cost growth', () => {
     const full = getUpgradeCost(10, 5, 0);
     const discounted = getUpgradeCost(10, 5, 20);
-    expect(discounted).toBeCloseTo(full / 1.01 ** 20, 6);
+    expect(discounted).toBeCloseTo(full / getShopDiscountDivisor(20), 6);
+    expect(getShopDiscountDivisor(20)).toBeCloseTo(1.005 ** 20, 6);
   });
 
   it('computes max affordable levels accurately', () => {
@@ -56,6 +59,14 @@ describe('FormulaEngine — Bulk Upgrade Costs & Shop Discount', () => {
     expect(getMaxAffordableCount(5, costFor15, 3)).toBe(15);
     expect(getMaxAffordableCount(5, costFor15 - 0.01, 3)).toBe(14);
     expect(getMaxAffordableCount(0, 9.99, 0)).toBe(0);
+  });
+
+  it('clamps bulk counts (1, 10, 25, MAX) to maxLevelCap', () => {
+    expect(getEffectiveBulkCount(10, 1e9, 0, 1, 10)).toBe(0);
+    expect(getEffectiveBulkCount(7, 1e9, 0, 10, 10)).toBe(3);
+    expect(getEffectiveBulkCount(7, 1e9, 0, 25, 10)).toBe(3);
+    expect(getEffectiveBulkCount(7, 1e9, 0, 'MAX', 10)).toBe(3);
+    expect(getEffectiveBulkCount(15, 1e9, 0, 25, 10)).toBe(0);
   });
 });
 
@@ -70,9 +81,9 @@ describe('FormulaEngine — Coin Drop Overflow & Coin Value', () => {
     expect(rollCoinDrops(2.25, () => 0.5)).toBe(2);
   });
 
-  it('computes coin value with level, purity, prestige, and weapon multiplier', () => {
+  it('computes coin value with level, purity (1.005^p), prestige, and weapon multiplier', () => {
     const val = getCoinValue(10, 5, 1.5, 1.25);
-    expect(val).toBeCloseTo(1.0 * 1.01 ** 9 * 1.01 ** 5 * 1.5 * 1.25, 6);
+    expect(val).toBeCloseTo(1.0 * 1.01 ** 9 * getCoinPurityMultiplier(5) * 1.5 * 1.25, 6);
   });
 });
 
@@ -132,9 +143,10 @@ describe('FormulaEngine — Balanced Prestige Overclock', () => {
     });
   });
 
-  it('computes prestige multiplier 1.01^B_total with optional Overclock Power node', () => {
-    expect(getPrestigeMultiplier(110, 0)).toBeCloseTo(1.01 ** 110, 6);
-    expect(getPrestigeMultiplier(160, 0)).toBeCloseTo(1.01 ** 160, 6);
-    expect(getPrestigeMultiplier(160, 10)).toBeGreaterThan(getPrestigeMultiplier(160, 0));
+  it('computes prestige multiplier 1.18^B_total * (1 + 0.05*OC) and softer coin multiplier', () => {
+    expect(getPrestigeMultiplier(10, 0)).toBeCloseTo(1.18 ** 10, 6);
+    expect(getPrestigeMultiplier(20, 0)).toBeCloseTo(1.18 ** 20, 6);
+    expect(getPrestigeMultiplier(20, 10)).toBeCloseTo(1.18 ** 20 * 1.5, 6);
+    expect(getPrestigeCoinMultiplier(20, 10)).toBeCloseTo(Math.sqrt(1.18 ** 20 * 1.5), 6);
   });
 });

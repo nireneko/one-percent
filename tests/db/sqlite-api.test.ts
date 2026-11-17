@@ -75,7 +75,7 @@ describe('SQLite WAL & Rooms/Runs Persistence', () => {
       weaponUsed: 'railgun' as const,
       passives: ['meteor', 'lightning', 'laser'] as const,
       finalLevel: 300,
-      totalDamage: 41000,
+      totalDamage: 21000000,
     };
 
     const runToken = createRunToken(

@@ -1,9 +1,14 @@
 import type { RngFn } from './prng';
-import type { CritRoll, GameMode } from './types';
+import type { BulkAmount, CritRoll, GameMode } from './types';
 
 const RATE = 1.01;
-const BASE_HP = 20;
+const HP_RATE = 1.039;
+const BASE_HP = 8;
+const COST_RATE = 1.03;
+const DISCOUNT_RATE = 1.005;
 const BASE_UPGRADE_COST = 10;
+const PURITY_RATE = 1.005;
+const PRESTIGE_RATE = 1.18;
 
 export function getModeTargetLevel(mode: GameMode): number {
   return mode === 'sprint_300' ? 300 : 1000;
@@ -11,19 +16,23 @@ export function getModeTargetLevel(mode: GameMode): number {
 
 export function getCubeMaxHp(level: number, mode: GameMode): number {
   const target = getModeTargetLevel(mode);
-  const base = BASE_HP * RATE ** (Math.max(1, level) - 1);
+  const base = BASE_HP * HP_RATE ** (Math.max(1, level) - 1);
   return level === target ? base * 3 : base;
 }
 
 export function getCumulativeHp(mode: GameMode): number {
   const n = getModeTargetLevel(mode);
-  return BASE_HP * ((RATE ** n - 1) / 0.01);
+  return BASE_HP * ((HP_RATE ** n - 1) / (HP_RATE - 1));
+}
+
+export function getShopDiscountDivisor(discountLevel: number): number {
+  return DISCOUNT_RATE ** discountLevel;
 }
 
 export function getUpgradeCost(currentLevel: number, count: number, discountLevel: number): number {
   if (count <= 0) return 0;
-  const firstCost = BASE_UPGRADE_COST * (RATE ** currentLevel / RATE ** discountLevel);
-  return firstCost * ((RATE ** count - 1) / 0.01);
+  const firstCost = BASE_UPGRADE_COST * (COST_RATE ** currentLevel / getShopDiscountDivisor(discountLevel));
+  return firstCost * ((COST_RATE ** count - 1) / (COST_RATE - 1));
 }
 
 export function getMaxAffordableCount(
@@ -31,11 +40,11 @@ export function getMaxAffordableCount(
   coins: number,
   discountLevel: number
 ): number {
-  const firstCost = BASE_UPGRADE_COST * (RATE ** currentLevel / RATE ** discountLevel);
+  const firstCost = BASE_UPGRADE_COST * (COST_RATE ** currentLevel / getShopDiscountDivisor(discountLevel));
   if (coins < firstCost || firstCost <= 0) return 0;
 
-  const ratio = 1 + (coins * 0.01) / firstCost;
-  let k = Math.floor(Math.log(ratio) / Math.log(RATE));
+  const ratio = 1 + (coins * (COST_RATE - 1)) / firstCost;
+  let k = Math.floor(Math.log(ratio) / Math.log(COST_RATE));
   if (k < 0) k = 0;
 
   // Guard against floating-point rounding near exact boundaries
@@ -46,6 +55,28 @@ export function getMaxAffordableCount(
     k--;
   }
   return k;
+}
+
+/**
+ * Resolves how many levels can actually be bought for a given bulk pack without exceeding maxLevelCap.
+ */
+export function getEffectiveBulkCount(
+  currentLevel: number,
+  coins: number,
+  discountLevel: number,
+  bulk: BulkAmount,
+  maxLevelCap: number
+): number {
+  const remaining = Math.max(0, maxLevelCap - currentLevel);
+  if (remaining <= 0) return 0;
+
+  if (bulk === 'MAX') {
+    return Math.min(remaining, getMaxAffordableCount(currentLevel, coins, discountLevel));
+  }
+
+  const target = Math.min(bulk, remaining);
+  const cost = getUpgradeCost(currentLevel, target, discountLevel);
+  return coins + 1e-9 >= cost ? target : 0;
 }
 
 export function getCoinDropProbability(coinDropLevel: number, bonusProb = 0): number {
@@ -59,13 +90,23 @@ export function rollCoinDrops(probability: number, rng: RngFn): number {
   return guaranteed + (rng() < fractional ? 1 : 0);
 }
 
+export function getCoinPurityMultiplier(purityLevel: number): number {
+  return PURITY_RATE ** purityLevel;
+}
+
 export function getCoinValue(
   level: number,
   purityLevel: number,
   prestigeMultiplier: number,
   weaponCoinMult = 1
 ): number {
-  return 1.0 * RATE ** (Math.max(1, level) - 1) * RATE ** purityLevel * prestigeMultiplier * weaponCoinMult;
+  return (
+    1.0 *
+    RATE ** (Math.max(1, level) - 1) *
+    getCoinPurityMultiplier(purityLevel) *
+    prestigeMultiplier *
+    weaponCoinMult
+  );
 }
 
 export function getCritProbability(critChanceLevel: number): number {
@@ -142,6 +183,9 @@ export function calculatePrestigeGain(
 }
 
 export function getPrestigeMultiplier(totalCharges: number, overclockPowerLevel = 0): number {
-  const effectiveCharges = totalCharges * (1 + 0.05 * overclockPowerLevel);
-  return RATE ** effectiveCharges;
+  return PRESTIGE_RATE ** totalCharges * (1 + 0.05 * overclockPowerLevel);
+}
+
+export function getPrestigeCoinMultiplier(totalCharges: number, overclockPowerLevel = 0): number {
+  return Math.sqrt(getPrestigeMultiplier(totalCharges, overclockPowerLevel));
 }

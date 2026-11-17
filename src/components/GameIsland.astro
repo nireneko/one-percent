@@ -117,6 +117,15 @@ const roomRecordText = roomBestRun
             <div class="font-bold text-emerald-300 tabular-nums" data-ui-overclock-mult>1.00x</div>
           </div>
         </div>
+        <button
+          type="button"
+          data-prestige-btn
+          disabled
+          class="mt-2.5 flex w-full cursor-pointer items-center justify-between rounded-lg border border-fuchsia-400/60 bg-fuchsia-950/50 px-3 py-2 font-mono text-xs font-bold text-fuchsia-100 shadow-sm transition hover:bg-fuchsia-900/60 disabled:cursor-not-allowed disabled:border-slate-700 disabled:bg-slate-900/80 disabled:text-slate-400"
+        >
+          <span>⚡ Prestigio</span>
+          <span data-ui-prestige-gain class="rounded bg-fuchsia-500/25 px-1.5 py-0.5 text-[10px]">Req. Nv.20</span>
+        </button>
         <div class="mt-2.5 flex items-center gap-2">
           <label for="player-nick-desktop" class="text-[11px] text-slate-400">Nick:</label>
           <input
@@ -158,38 +167,49 @@ const roomRecordText = roomBestRun
       </div>
 
       <!-- Canvas 2D -->
-      <div class="relative flex-1 touch-none select-none" data-arena-touch-zone>
+      <div class="relative min-h-0 flex-1 overflow-hidden touch-none select-none" data-arena-touch-zone>
         <canvas data-arena-canvas class="block h-full w-full cursor-crosshair"></canvas>
 
-        <!-- Floating Overclock Prestige Button (Thumb Reach) -->
+        <!-- Floating Prestige Button (Thumb Reach) -->
         <button
           type="button"
           data-prestige-btn
           disabled
-          class="absolute right-3 bottom-3 z-20 flex cursor-pointer items-center gap-1.5 rounded-full border border-fuchsia-400/50 bg-slate-950/90 px-3 py-2 font-mono text-xs font-bold text-fuchsia-200 shadow-lg shadow-fuchsia-950/50 transition hover:bg-fuchsia-950/80 disabled:cursor-not-allowed disabled:border-slate-700/60 disabled:text-slate-500"
+          class="absolute right-3 bottom-3 z-20 flex cursor-pointer items-center gap-1.5 rounded-full border border-fuchsia-400/70 bg-fuchsia-950/90 px-3 py-1.5 font-mono text-xs font-bold text-fuchsia-100 shadow-lg shadow-fuchsia-950/60 transition hover:bg-fuchsia-900/90 disabled:cursor-not-allowed disabled:border-slate-600/80 disabled:bg-slate-900/90 disabled:text-slate-400"
         >
-          <span>⚡ Overclock</span>
-          <span data-ui-prestige-gain class="rounded bg-fuchsia-500/20 px-1.5 py-0.5 text-[10px]">+0</span>
+          <span>⚡ Prestigio</span>
+          <span data-ui-prestige-gain class="rounded bg-fuchsia-500/25 px-1.5 py-0.5 text-[10px]">Req. Nv.20</span>
         </button>
 
         <!-- Touch / Keyboard Hint -->
         <div class="pointer-events-none absolute bottom-2 left-3 z-10 text-[10px] font-mono text-slate-500">
           <span class="lg:hidden">Toca o mantén pulsado (+2.5/s)</span>
-          <span class="hidden lg:inline">Clic / Mantén o [Espacio] · [P] Overclock</span>
+          <span class="hidden lg:inline">Clic / Mantén o [Espacio] · [P] Prestigio</span>
         </div>
       </div>
     </section>
 
     <!-- Mobile Bottom Panel (55% height) / Desktop Right Column (Upgrades + Passives) -->
     <section class="flex min-h-0 flex-1 flex-col bg-slate-950/95 lg:rounded-xl lg:border lg:border-slate-800/80">
-      <!-- Bulk Selector -->
-      <div class="flex shrink-0 items-center justify-between gap-2 border-b border-slate-800/80 px-3 py-1.5">
-        <span class="text-[11px] font-semibold tracking-wider text-slate-400 uppercase">Lote</span>
-        <div class="grid grid-cols-4 gap-1">
-          <button type="button" data-bulk="1" class="cursor-pointer rounded bg-cyan-500 px-2.5 py-1 font-mono text-xs font-bold text-slate-950">x1</button>
-          <button type="button" data-bulk="10" class="cursor-pointer rounded bg-slate-800 px-2.5 py-1 font-mono text-xs font-bold text-slate-300 hover:bg-slate-700">x10</button>
-          <button type="button" data-bulk="25" class="cursor-pointer rounded bg-slate-800 px-2.5 py-1 font-mono text-xs font-bold text-slate-300 hover:bg-slate-700">x25</button>
-          <button type="button" data-bulk="MAX" class="cursor-pointer rounded bg-slate-800 px-2.5 py-1 font-mono text-xs font-bold text-slate-300 hover:bg-slate-700">MAX</button>
+      <!-- Prestige Banner (Mobile & Desktop) + Bulk Selector -->
+      <div class="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-slate-800/80 px-3 py-1.5">
+        <button
+          type="button"
+          data-prestige-btn
+          disabled
+          class="flex cursor-pointer items-center gap-1.5 rounded-md border border-fuchsia-400/70 bg-fuchsia-950/60 px-2.5 py-1 font-mono text-[11px] font-bold text-fuchsia-100 transition hover:bg-fuchsia-900/70 disabled:cursor-not-allowed disabled:border-slate-700 disabled:bg-slate-900 disabled:text-slate-400"
+        >
+          <span>⚡ Prestigio</span>
+          <span data-ui-prestige-gain class="rounded bg-fuchsia-500/25 px-1 py-0.5 text-[10px]">Req. Nv.20</span>
+        </button>
+        <div class="flex items-center gap-1.5">
+          <span class="text-[11px] font-semibold tracking-wider text-slate-400 uppercase">Lote</span>
+          <div class="grid grid-cols-4 gap-1">
+            <button type="button" data-bulk="1" class="cursor-pointer rounded bg-cyan-500 px-2.5 py-1 font-mono text-xs font-bold text-slate-950">x1</button>
+            <button type="button" data-bulk="10" class="cursor-pointer rounded bg-slate-800 px-2.5 py-1 font-mono text-xs font-bold text-slate-300 hover:bg-slate-700">x10</button>
+            <button type="button" data-bulk="25" class="cursor-pointer rounded bg-slate-800 px-2.5 py-1 font-mono text-xs font-bold text-slate-300 hover:bg-slate-700">x25</button>
+            <button type="button" data-bulk="MAX" class="cursor-pointer rounded bg-slate-800 px-2.5 py-1 font-mono text-xs font-bold text-slate-300 hover:bg-slate-700">MAX</button>
+          </div>
         </div>
       </div>
 
@@ -362,7 +382,12 @@ const roomRecordText = roomBestRun
 
 <script>
   import { CanvasRenderer } from '../engine/CanvasRenderer';
-  import { getMaxAffordableCount, getUpgradeCost } from '../engine/FormulaEngine';
+  import {
+    getCoinPurityMultiplier,
+    getEffectiveBulkCount,
+    getShopDiscountDivisor,
+    getUpgradeCost,
+  } from '../engine/FormulaEngine';
   import { GameLoop } from '../engine/GameLoop';
   import { computeClientRunDigest } from '../engine/RunVerifier';
   import { formatCompactNumber, formatSpeedrunTime } from '../engine/formatters';
@@ -418,13 +443,35 @@ const roomRecordText = roomBestRun
       { id: 'critChance', label: 'Prob. Crítico', stat: (l) => `${l}%` },
       { id: 'critDamage', label: 'Daño Crítico', stat: (l) => `${(2 * 1.01 ** l).toFixed(2)}x` },
       { id: 'coinDrop', label: 'Drop Monedas', stat: (l) => `${50 + l}%` },
-      { id: 'coinPurity', label: 'Pureza Moneda', stat: (l) => `${(1.01 ** l).toFixed(2)}x` },
+      { id: 'coinPurity', label: 'Pureza Moneda', stat: (l) => `${getCoinPurityMultiplier(l).toFixed(2)}x` },
     ];
 
     const META_UPGRADES: Array<{ id: UpgradeId; label: string; stat: (lvl: number) => string }> = [
-      { id: 'shopDiscount', label: 'Descuento Tienda', stat: (l) => `/${(1.01 ** l).toFixed(2)}` },
+      { id: 'shopDiscount', label: 'Descuento Tienda', stat: (l) => `/${getShopDiscountDivisor(l).toFixed(2)}` },
       { id: 'overclockPower', label: 'Pot. Overclock', stat: (l) => `+${l * 5}%` },
     ];
+
+    function getUpgradeDisplayState(
+      currentLevel: number,
+      coins: number,
+      discount: number,
+      pack: BulkAmount,
+      maxLevelCap: number
+    ): { atCap: boolean; count: number; cost: number; affordable: boolean } {
+      const remaining = Math.max(0, maxLevelCap - currentLevel);
+      if (remaining <= 0) {
+        return { atCap: true, count: 0, cost: 0, affordable: false };
+      }
+      const effective = getEffectiveBulkCount(currentLevel, coins, discount, pack, maxLevelCap);
+      const count = pack === 'MAX' ? Math.max(1, effective) : Math.min(pack, remaining);
+      const cost = getUpgradeCost(currentLevel, count, discount);
+      return {
+        atCap: false,
+        count,
+        cost,
+        affordable: effective > 0,
+      };
+    }
 
     const upgradesGrid = root.querySelector<HTMLElement>('[data-upgrades-grid]')!;
     const metaUpgradesGrid = root.querySelector<HTMLElement>('[data-meta-upgrades-grid]')!;
@@ -513,12 +560,16 @@ const roomRecordText = roomBestRun
     window.addEventListener('pointerup', () => loop.setHoldingCube(false));
     window.addEventListener('pointercancel', () => loop.setHoldingCube(false));
 
-    // Prestige button
-    const prestigeBtn = root.querySelector<HTMLButtonElement>('[data-prestige-btn]')!;
-    prestigeBtn.addEventListener('click', () => {
-      if (loop.triggerPrestige()) {
-        syncUi();
-      }
+    // Prestige buttons (sidebar, panel bar, arena overlay)
+    const prestigeBtns = root.querySelectorAll<HTMLButtonElement>('[data-prestige-btn]');
+    const prestigeGainBadges = root.querySelectorAll<HTMLElement>('[data-ui-prestige-gain]');
+    prestigeBtns.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        if (loop.triggerPrestige()) {
+          lastPassivesSignature = '';
+          syncUi();
+        }
+      });
     });
 
     // Mode switch buttons (solo mode)
@@ -724,24 +775,22 @@ const roomRecordText = roomBestRun
           const def = getPassiveById(op.id);
           if (!def) return '';
           const discount = snap.upgrades.shopDiscount;
-          const count =
-            bulk === 'MAX' ? Math.max(1, getMaxAffordableCount(op.level, snap.coins, discount)) : bulk;
-          const cost = getUpgradeCost(op.level, count, discount);
-          const affordable = snap.coins >= cost;
+          const state = getUpgradeDisplayState(op.level, snap.coins, discount, bulk, snap.level);
+          const rightLabel = state.atCap
+            ? `<span class="shrink-0 font-mono text-[11px] font-bold text-slate-400">TOPE Nv.${snap.level}</span>`
+            : `<span class="shrink-0 font-mono text-xs font-bold text-amber-300 tabular-nums">+${state.count} · ◈ ${formatCompactNumber(state.cost)}</span>`;
           return `
             <button
               type="button"
               data-passive-up="${op.id}"
-              ${!affordable ? 'disabled' : ''}
+              ${!state.affordable ? 'disabled' : ''}
               class="flex w-full cursor-pointer items-center justify-between rounded-lg border border-slate-800 bg-slate-900/90 px-2.5 py-2 text-left transition hover:border-cyan-400/40 disabled:cursor-not-allowed disabled:opacity-50"
             >
               <div class="min-w-0 pr-2">
                 <div class="text-xs font-bold text-white">${def.name} <span class="font-mono text-[11px] text-cyan-300">Nv.${op.level}</span></div>
                 <div class="truncate text-[11px] text-slate-400">${def.shortDesc}</div>
               </div>
-              <span class="shrink-0 font-mono text-xs font-bold text-amber-300 tabular-nums">
-                +${count} · ◈ ${formatCompactNumber(cost)}
-              </span>
+              ${rightLabel}
             </button>
           `;
         })
@@ -787,27 +836,36 @@ const roomRecordText = roomBestRun
       const hpPct = snap.cubeMaxHp > 0 ? Math.max(0, Math.min(100, (snap.cubeHp / snap.cubeMaxHp) * 100)) : 0;
       root!.querySelector<HTMLElement>('[data-ui-hp-bar]')!.style.width = `${hpPct}%`;
 
-      // Prestige button
-      prestigeBtn.disabled = !snap.canPrestige;
-      root!.querySelector('[data-ui-prestige-gain]')!.textContent = `+${snap.pendingPrestigeGain.totalGain}`;
+      // Prestige buttons
+      const nextUnlockLevel = snap.prevPrestigeLevel + 20;
+      prestigeBtns.forEach((btn) => {
+        btn.disabled = !snap.canPrestige;
+      });
+      prestigeGainBadges.forEach((badge) => {
+        badge.textContent = snap.canPrestige
+          ? `+${snap.pendingPrestigeGain.totalGain} ⚡`
+          : `Req. Nv.${nextUnlockLevel}`;
+      });
 
       // Upgrades values
       for (const item of [...PRIMARY_UPGRADES, ...META_UPGRADES]) {
         const lvl = snap.upgrades[item.id];
         const discount = item.id === 'shopDiscount' ? 0 : snap.upgrades.shopDiscount;
-        const count =
-          bulk === 'MAX' ? Math.max(1, getMaxAffordableCount(lvl, snap.coins, discount)) : bulk;
-        const cost = getUpgradeCost(lvl, count, discount);
+        const state = getUpgradeDisplayState(lvl, snap.coins, discount, bulk, snap.level);
         const btn = root!.querySelector<HTMLButtonElement>(`[data-upgrade-id="${item.id}"]`);
         if (btn) {
-          btn.disabled = snap.coins + 1e-9 < cost;
+          btn.disabled = !state.affordable;
         }
         const statEl = root!.querySelector(`[data-up-stat="${item.id}"]`);
         if (statEl) statEl.textContent = item.stat(lvl);
         const lvlEl = root!.querySelector(`[data-up-lvl="${item.id}"]`);
         if (lvlEl) lvlEl.textContent = `Nv.${lvl}`;
         const costEl = root!.querySelector(`[data-up-cost="${item.id}"]`);
-        if (costEl) costEl.textContent = `◈ ${formatCompactNumber(cost)}`;
+        if (costEl) {
+          costEl.textContent = state.atCap
+            ? `TOPE (${snap.level})`
+            : `+${state.count} · ◈ ${formatCompactNumber(state.cost)}`;
+        }
       }
 
       // Arsenal & Passives
@@ -818,7 +876,7 @@ const roomRecordText = roomBestRun
         renderArsenal(mobileArsenalList, snap);
       }
 
-      const passiveSig = `${snap.ownedPassives.map((p) => `${p.id}:${p.level}`).join(',')}:${bulk}:${Math.floor(snap.coins)}`;
+      const passiveSig = `${snap.ownedPassives.map((p) => `${p.id}:${p.level}`).join(',')}:${bulk}:${Math.floor(snap.coins)}:${snap.level}`;
       if (passiveSig !== lastPassivesSignature) {
         lastPassivesSignature = passiveSig;
         renderPassivesList(snap);
@@ -867,9 +925,12 @@ const roomRecordText = roomBestRun
 
         draftModal.classList.remove('hidden');
         draftModal.classList.add('flex');
-      } else if (!snap.pendingDraft && !draftModal.classList.contains('hidden')) {
-        draftModal.classList.add('hidden');
-        draftModal.classList.remove('flex');
+      } else if (!snap.pendingDraft) {
+        lastDraftTriggerRendered = -1;
+        if (!draftModal.classList.contains('hidden')) {
+          draftModal.classList.add('hidden');
+          draftModal.classList.remove('flex');
+        }
       }
 
       // Victory Modal

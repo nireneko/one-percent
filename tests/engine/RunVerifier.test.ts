@@ -31,7 +31,7 @@ describe('RunVerifier — Coherence & HMAC Verification', () => {
       weaponUsed: 'railgun' as const,
       passives: ['meteor', 'lightning', 'laser'] as const,
       finalLevel: 300,
-      totalDamage: 42000,
+      totalDamage: 21000000,
     };
 
     const digest = computeClientRunDigest(payload);
@@ -57,7 +57,7 @@ describe('RunVerifier — Coherence & HMAC Verification', () => {
       weaponUsed: 'pistol' as const,
       passives: [],
       finalLevel: 300,
-      totalDamage: 37576,
+      totalDamage: 20000000,
     };
     const digest = computeClientRunDigest(impossible);
     const res = validateRunSubmission({ ...impossible, digest }, secret);

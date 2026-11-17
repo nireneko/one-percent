@@ -4,8 +4,9 @@ import {
   getCoinValue,
   getCritProbability,
   getCubeMaxHp,
-  getMaxAffordableCount,
+  getEffectiveBulkCount,
   getModeTargetLevel,
+  getPrestigeCoinMultiplier,
   getPrestigeMultiplier,
   getUpgradeCost,
   resolveCritTier,
@@ -223,7 +224,7 @@ export class GameLoop {
         this.passiveTimers.seismic += 1;
         this.fracturedRemaining = 2.0;
         const dmg = baseDmg * 1.8 * 1.01 ** lvl;
-        this.applyDamageHit(dmg, { source: 'passive', passiveId: 'seismic', coinBonusProb: 0, allowOverkill: false });
+        this.applyDamageHit(dmg, { source: 'passive', passiveId: 'seismic', coinBonusProb: 0, dropCoins: false, allowOverkill: false });
         this.visualEvents.push({ type: 'seismic' });
       }
     }
@@ -251,7 +252,7 @@ export class GameLoop {
         const blast = this.singularityStoredDamage * 1.01 ** lvl;
         this.singularityStoredDamage = 0;
         if (blast > 0) {
-          this.applyDamageHit(blast, { source: 'passive', passiveId: 'singularity', coinBonusProb: 0, allowOverkill: false });
+          this.applyDamageHit(blast, { source: 'passive', passiveId: 'singularity', coinBonusProb: 0, dropCoins: false, allowOverkill: false });
           this.visualEvents.push({ type: 'singularity' });
         }
       }
@@ -264,7 +265,7 @@ export class GameLoop {
         this.passiveTimers.laser += 0.25;
         const dmg = baseDmg * 0.45 * 1.01 ** lvl * 1.02 ** this.laserStacks;
         this.laserStacks++;
-        this.applyDamageHit(dmg, { source: 'passive', passiveId: 'laser', coinBonusProb: 0, allowOverkill: false });
+        this.applyDamageHit(dmg, { source: 'passive', passiveId: 'laser', coinBonusProb: 0, dropCoins: false, allowOverkill: false });
         this.visualEvents.push({ type: 'laser' });
       }
     }
@@ -324,6 +325,7 @@ export class GameLoop {
       weaponBaseCritMult?: number;
       weaponCoinMult?: number;
       coinBonusProb: number;
+      dropCoins?: boolean;
       allowOverkill: boolean;
     }
   ): void {
@@ -344,9 +346,12 @@ export class GameLoop {
       this.singularityStoredDamage += finalDamage * 0.08;
     }
 
-    // Coin drop roll
-    const coinProb = getCoinDropProbability(this.upgrades.coinDrop, opts.coinBonusProb);
-    let droppedCoinsCount = rollCoinDrops(coinProb, this.rng);
+    // Coin drop roll (pure-damage passives skip per-hit drop rolls)
+    let droppedCoinsCount = 0;
+    if (opts.dropCoins !== false) {
+      const coinProb = getCoinDropProbability(this.upgrades.coinDrop, opts.coinBonusProb);
+      droppedCoinsCount = rollCoinDrops(coinProb, this.rng);
+    }
 
     // Geode shatter on crit
     if (this.geodeReady && critRoll.tier >= 1) {
@@ -359,7 +364,7 @@ export class GameLoop {
     const coinValue = getCoinValue(
       this.level,
       this.upgrades.coinPurity,
-      this.getPrestigeMultiplierValue(),
+      getPrestigeCoinMultiplier(this.overclockCharges, this.upgrades.overclockPower),
       opts.weaponCoinMult ?? 1.0
     );
     const coinsGained = droppedCoinsCount * coinValue;
@@ -452,8 +457,7 @@ export class GameLoop {
   public buyUpgrade(id: UpgradeId, bulk: BulkAmount): number {
     const current = this.upgrades[id];
     const discount = id === 'shopDiscount' ? 0 : this.upgrades.shopDiscount;
-    const count =
-      bulk === 'MAX' ? getMaxAffordableCount(current, this.coins, discount) : bulk;
+    const count = getEffectiveBulkCount(current, this.coins, discount, bulk, this.level);
     if (count <= 0) return 0;
 
     const cost = getUpgradeCost(current, count, discount);
@@ -469,8 +473,7 @@ export class GameLoop {
     if (current === undefined) return 0;
 
     const discount = this.upgrades.shopDiscount;
-    const count =
-      bulk === 'MAX' ? getMaxAffordableCount(current, this.coins, discount) : bulk;
+    const count = getEffectiveBulkCount(current, this.coins, discount, bulk, this.level);
     if (count <= 0) return 0;
 
     const cost = getUpgradeCost(current, count, discount);
@@ -512,7 +515,7 @@ export class GameLoop {
     this.prevPrestigeLevel = this.level;
     this.maxHistoricalLevel = Math.max(this.maxHistoricalLevel, this.level);
 
-    // Reset current run loop state while preserving Overclock & Overclock Power
+    // Reset current run loop state while preserving Overclock, Overclock Power & Passives (with levels)
     const savedOverclockPower = this.upgrades.overclockPower;
     this.level = 1;
     this.maxRunLevelReached = 1;
@@ -530,7 +533,6 @@ export class GameLoop {
       shopDiscount: 0,
       overclockPower: savedOverclockPower,
     };
-    this.ownedPassives.clear();
     this.draftTriggeredLevels.clear();
     this.pendingDraft = null;
     this.fracturedRemaining = 0;

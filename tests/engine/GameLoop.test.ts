@@ -61,12 +61,11 @@ describe('GameLoop — Deterministic 120-Tick Simulation', () => {
   it('opens a 3-card passive draft every 20 levels and resumes on selection', () => {
     const loop = new GameLoop({ mode: 'sprint_300', seed: 777 });
     loop.grantDebugCoinsForTest(1e15);
-    for (let i = 0; i < 12; i++) {
-      loop.buyUpgrade('damage', 25);
-      loop.buyUpgrade('fireRate', 25);
-    }
+    loop.setHoldingCube(true);
 
-    for (let i = 0; i < 600; i++) {
+    for (let i = 0; i < 1200; i++) {
+      loop.buyUpgrade('damage', 'MAX');
+      loop.buyUpgrade('fireRate', 'MAX');
       loop.step(0.05);
       if (loop.getSnapshot().pendingDraft) break;
     }
@@ -82,20 +81,70 @@ describe('GameLoop — Deterministic 120-Tick Simulation', () => {
     expect(loop.getSnapshot().ownedPassives.some((p) => p.id === chosenId)).toBe(true);
   });
 
-  it('carries 100% overkill damage across consecutive levels when Railgun is equipped', () => {
-    const loop = new GameLoop({ mode: 'sprint_300', seed: 42 });
-    loop.grantDebugCoinsForTest(1e20);
-    for (let i = 0; i < 20; i++) {
-      loop.buyUpgrade('damage', 25);
-      loop.buyUpgrade('fireRate', 25);
-    }
-    for (let i = 0; i < 4000; i++) {
+  it('enforces upgrade level <= cube level across x1, x10, x25, and MAX bulk purchases', () => {
+    const loop = new GameLoop({ mode: 'sprint_300', seed: 99 });
+    loop.grantDebugCoinsForTest(1e15);
+    loop.setHoldingCube(true);
+
+    // Advance to level >= 22
+    for (let i = 0; i < 2500; i++) {
+      loop.buyUpgrade('damage', 'MAX');
+      loop.buyUpgrade('fireRate', 'MAX');
       loop.step(0.05);
       if (loop.getSnapshot().pendingDraft) {
         loop.selectPassiveDraft(loop.getSnapshot().pendingDraft!.choices[0].id);
       }
-      if (loop.getSnapshot().level >= 210) break;
+      if (loop.getSnapshot().level >= 22) break;
     }
+
+    const lvl = loop.getSnapshot().level;
+    expect(lvl).toBeGreaterThanOrEqual(22);
+
+    // Buying x10, x25, MAX must clamp at snap.level and never exceed it
+    loop.buyUpgrade('critChance', 10);
+    loop.buyUpgrade('critChance', 25);
+    loop.buyUpgrade('critChance', 'MAX');
+    loop.buyUpgrade('critChance', 1);
+    expect(loop.getSnapshot().upgrades.critChance).toBe(lvl);
+
+    const passiveId = loop.getSnapshot().ownedPassives[0].id;
+    loop.buyPassiveUpgrade(passiveId, 10);
+    loop.buyPassiveUpgrade(passiveId, 25);
+    loop.buyPassiveUpgrade(passiveId, 'MAX');
+    expect(loop.getSnapshot().ownedPassives[0].level).toBe(lvl);
+  });
+
+  it('carries 100% overkill damage across consecutive levels when Railgun is equipped', () => {
+    const loop = new GameLoop({ mode: 'sprint_300', seed: 42 });
+    loop.grantDebugCoinsForTest(1e25);
+    loop.setHoldingCube(true);
+
+    const advanceTo = (target: number) => {
+      for (let i = 0; i < 6000; i++) {
+        const s = loop.getSnapshot();
+        if (s.level >= 140 && s.equippedWeapon !== 'katana') loop.equipWeapon('katana');
+        else if (s.level >= 80 && s.equippedWeapon === 'rifle') loop.equipWeapon('shotgun');
+        else if (s.level >= 35 && s.equippedWeapon === 'pistol') loop.equipWeapon('rifle');
+
+        loop.buyUpgrade('damage', 'MAX');
+        loop.buyUpgrade('fireRate', 'MAX');
+        loop.buyUpgrade('critChance', 'MAX');
+        loop.buyUpgrade('critDamage', 'MAX');
+        loop.buyUpgrade('overclockPower', 'MAX');
+        loop.step(0.05);
+        if (loop.getSnapshot().pendingDraft) {
+          loop.selectPassiveDraft(loop.getSnapshot().pendingDraft!.choices[0].id);
+        }
+        if (loop.getSnapshot().level >= target) break;
+      }
+    };
+
+    // Prestige once at 60 with Overclock Power to build Prestige scaling, then reach 210
+    advanceTo(60);
+    expect(loop.triggerPrestige()).toBe(true);
+    loop.grantDebugCoinsForTest(1e25);
+    advanceTo(210);
+
     expect(loop.getSnapshot().level).toBeGreaterThanOrEqual(210);
     loop.equipWeapon('railgun');
     const levelBefore = loop.getSnapshot().level;
@@ -104,14 +153,16 @@ describe('GameLoop — Deterministic 120-Tick Simulation', () => {
     expect(loop.getSnapshot().level - levelBefore).toBeGreaterThan(1);
   });
 
-  it('resets run progress on Prestige while keeping Overclock charges & multiplier', () => {
+  it('resets run progress on Prestige while keeping Overclock charges, multiplier, and passives with levels', () => {
     const loop = new GameLoop({ mode: 'sprint_300', seed: 100 });
-    loop.grantDebugCoinsForTest(1e15);
-    for (let i = 0; i < 14; i++) {
-      loop.buyUpgrade('damage', 25);
-      loop.buyUpgrade('fireRate', 25);
-    }
-    for (let i = 0; i < 1000; i++) {
+    loop.grantDebugCoinsForTest(1e18);
+    loop.setHoldingCube(true);
+
+    for (let i = 0; i < 3000; i++) {
+      if (loop.getSnapshot().level >= 35) loop.equipWeapon('rifle');
+      loop.buyUpgrade('damage', 'MAX');
+      loop.buyUpgrade('fireRate', 'MAX');
+      loop.buyUpgrade('critChance', 'MAX');
       loop.step(0.05);
       if (loop.getSnapshot().pendingDraft) {
         loop.selectPassiveDraft(loop.getSnapshot().pendingDraft!.choices[0].id);
@@ -119,8 +170,14 @@ describe('GameLoop — Deterministic 120-Tick Simulation', () => {
       if (loop.getSnapshot().level >= 40) break;
     }
 
-    const beforePrestige = loop.getSnapshot();
-    expect(beforePrestige.level).toBeGreaterThanOrEqual(40);
+    const before = loop.getSnapshot();
+    expect(before.level).toBeGreaterThanOrEqual(40);
+    expect(before.ownedPassives.length).toBeGreaterThanOrEqual(1);
+    const firstPassive = before.ownedPassives[0];
+    loop.buyPassiveUpgrade(firstPassive.id, 10);
+    const upgradedPassiveLevel = loop.getSnapshot().ownedPassives[0].level;
+    expect(upgradedPassiveLevel).toBeGreaterThan(0);
+
     const prestiged = loop.triggerPrestige();
     expect(prestiged).toBe(true);
 
@@ -130,5 +187,23 @@ describe('GameLoop — Deterministic 120-Tick Simulation', () => {
     expect(after.prestiges).toBe(1);
     expect(after.overclockCharges).toBeGreaterThanOrEqual(4);
     expect(after.prestigeMultiplier).toBeGreaterThan(1.0);
+    expect(after.ownedPassives).toContainEqual({ id: firstPassive.id, level: upgradedPassiveLevel });
+    // Preserved passive above current cube level (1) cannot be upgraded further until cube level exceeds it
+    expect(loop.buyPassiveUpgrade(firstPassive.id, 1)).toBe(0);
+
+    // Reaching level 20 again after Prestige triggers a fresh passive draft for remaining passives
+    loop.grantDebugCoinsForTest(1e18);
+    for (let i = 0; i < 1200; i++) {
+      loop.buyUpgrade('damage', 'MAX');
+      loop.buyUpgrade('fireRate', 'MAX');
+      loop.step(0.05);
+      if (loop.getSnapshot().pendingDraft) break;
+    }
+    const secondDraft = loop.getSnapshot().pendingDraft;
+    expect(secondDraft).not.toBeNull();
+    expect(secondDraft!.triggerLevel).toBe(20);
+    expect(secondDraft!.choices.some((c) => c.id === firstPassive.id)).toBe(false);
+    expect(loop.selectPassiveDraft(secondDraft!.choices[0].id)).toBe(true);
+    expect(loop.getSnapshot().pendingDraft).toBeNull();
   });
 });
