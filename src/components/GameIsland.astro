@@ -1176,10 +1176,14 @@ const roomRecordText = roomBestRun
                   type="button"
                   data-passive-up="${op.id}"
                   title="${def.shortDesc}"
+                  style="--passive-accent: ${def.accentColor}"
                   class="flex w-full cursor-pointer flex-col justify-between rounded-lg border border-slate-700 bg-slate-900/95 px-2.5 py-1.5 text-left transition hover:border-cyan-400/50 disabled:cursor-not-allowed"
                 >
                   <div class="flex w-full items-center justify-between gap-1">
-                    <span class="truncate text-xs font-bold text-white">${def.name}</span>
+                    <span class="flex min-w-0 items-center gap-1.5 truncate text-xs font-bold text-white">
+                      <span class="h-2 w-2 shrink-0 rounded-full" style="background:${def.accentColor};box-shadow:0 0 6px ${def.accentColor}"></span>
+                      <span class="truncate">${def.name}</span>
+                    </span>
                     <span class="shrink-0 font-mono text-[11px] font-bold text-cyan-300 tabular-nums" data-passive-lvl="${op.id}">Nv.${op.level}</span>
                   </div>
                   <div class="mt-0.5 flex w-full items-center justify-between gap-1.5">
@@ -1235,7 +1239,7 @@ const roomRecordText = roomBestRun
         .map((op) => {
           const def = getPassiveById(op.id);
           return def
-            ? `<span class="rounded border border-slate-700 bg-slate-900/90 px-1.5 py-0.5 font-mono text-[10px] text-slate-200">${def.name.split(' ')[0]} · Nv.${op.level}</span>`
+            ? `<span class="inline-flex items-center gap-1 rounded border border-slate-700 bg-slate-900/95 px-1.5 py-0.5 font-mono text-[10px] text-slate-200"><span class="h-1.5 w-1.5 rounded-full" style="background:${def.accentColor};box-shadow:0 0 5px ${def.accentColor}"></span>${def.name.split(' ')[0]} · Nv.${op.level}</span>`
             : '';
         })
         .join('');
